@@ -108,7 +108,7 @@ T.data.yogo = [];
 /* Ajout compact de données (fichiers js/data/z-*.js).
    lignes : [id, nom, kana, fr, compagnie, type, km, écartement, électrification, ouverture, description, options]
    trains : [id, nom, compagnie, catégorie, année, retrait, vitesse, composition, statut, 'lignes séparées par des espaces', description, options]
-   options : q (recherche photo), depot, nick, tip (trains) ; ride, services, c, loop, vmax, ends, wd (lignes) */
+   options : q (recherche photo), depot, nick, tip (trains) ; ride, services, c, loop, vmax, ends, wd, cut, st + full (liste complète saisie à la main, gares Wikidata) (lignes) */
 (() => {
   const ELEC = { no: 'non électrifiée', dc15: '1 500 V DC', dc6: '600 V DC', dc75: '750 V DC', dc3: '3 000 V DC', ac20: '20 kV AC', ac25: '25 kV AC', 'dc15/ac20': '1 500 V DC / 20 kV AC', ac600: '600 V triphasé', cable: 'câble (treuil électrique)' };
   const PAL = ['#0a8f4a', '#e8581c', '#0b6fc2', '#d3262f', '#d99a00', '#7a3fb0', '#008b8b', '#8a5a2b', '#c2410c', '#2e7d32', '#b5179e', '#1d4ed8', '#9a3412', '#0f766e', '#be123c', '#4d7c0f'];
@@ -117,7 +117,7 @@ T.data.yogo = [];
     Object.assign(T.data.ops, ops); Object.assign(T.data.co, co); T.data.yogo.push(...yogo);
     for (const [id, p] of Object.entries(patch)) { const x = T.data.trains.find(t => t.id === id) || T.data.lines.find(l => l.id === id); if (x) { const { dAdd, ...rest } = p; Object.assign(x, rest); if (dAdd) x.d = (x.d || '') + ' ' + dAdd; } else console.warn('patch: id inconnu', id); }
     for (const [id, n, k, fr, op, type, km, gauge, elec, open, d, o = {}] of lines)
-      T.data.lines.push({ id, n, k, fr, op, type, km, gauge, elec: ELEC[elec] || String(elec || '').replace(/^[a-z0-9/]+(?= )/, m => ELEC[m] || m), open, d, st: o.st || [], c: o.c || col(op), vmax: o.vmax, ride: o.ride || '', services: o.services, loop: o.loop, ends: o.ends, wd: o.wd, cut: o.cut });
+      T.data.lines.push({ id, n, k, fr, op, type, km, gauge, elec: ELEC[elec] || String(elec || '').replace(/^[a-z0-9/]+(?= )/, m => ELEC[m] || m), open, d, st: o.st || [], c: o.c || col(op), vmax: o.vmax, ride: o.ride || '', services: o.services, loop: o.loop, ends: o.ends, wd: o.wd, cut: o.cut, full: o.full });
     for (const [id, n, op, cat, y, end, v, cars, st, ls, d, o = {}] of trains)
       T.data.trains.push({ id, n, op, cat, y, end: end || null, v, cars: String(cars || '—'), st, lines: ls ? ls.split(' ') : [], d, q: o.q || ((T.data.ops[op] || [, , op])[2].replace(/ \(.*\)/, '') + ' ' + n.replace(/ .*/, '').replace(/系$/, ' series').replace(/[形型]$/, '')), depot: o.depot, nick: o.nick, tip: o.tip });
   };

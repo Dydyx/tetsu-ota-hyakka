@@ -26,7 +26,7 @@ const query = title => `SELECT ?st ?stLabel ?kana ?coord ?adj ?jt WHERE {
   ?art schema:about ?l ; schema:isPartOf <https://ja.wikipedia.org/> ; schema:name ${JSON.stringify(title)}@ja .
   ?st p:P81 ?s81 . ?s81 ps:P81 ?l . FILTER NOT EXISTS { ?s81 pq:P582 [] }
   ?st wdt:P625 ?coord .
-  FILTER NOT EXISTS { ?st wdt:P576 [] } FILTER NOT EXISTS { ?st wdt:P3999 [] }
+  FILTER NOT EXISTS { ?st wdt:P576 [] } FILTER NOT EXISTS { ?st wdt:P3999 [] } FILTER NOT EXISTS { ?st wdt:P31 wd:Q11519484 } FILTER NOT EXISTS { ?st wdt:P31 wd:Q106772341 }
   OPTIONAL { ?st wdt:P1814 ?kana }
   OPTIONAL { ?sa schema:about ?st ; schema:isPartOf <https://ja.wikipedia.org/> ; schema:name ?jt }
   OPTIONAL { ?st p:P197 ?ps . ?ps ps:P197 ?adj . OPTIONAL { ?ps pq:P81 ?al } FILTER(!BOUND(?al) || ?al = ?l) }
@@ -43,18 +43,25 @@ async function fetchRaw(title) {
   throw new Error('Wikidata indisponible');
 }
 
-const cleanName = n => n.replace(/[（(][^）)]*[）)]/g, '').replace(/駅$/, '').trim();
+// préfixes de compagnie de certains éléments Wikidata (« 東急電鉄・東京メトロ渋谷駅 », « 東京メトロ有楽町線市ケ谷駅 ») ; « 地下鉄成増 », « 電鉄富山 » sont de vrais noms
+const CO_PRE = /^(?:(?:JR(?:東日本|西日本|東海|北海道|四国|九州)|東武鉄道|西武鉄道|小田急電鉄|小田急|東急電鉄|東京メトロ|都営地下鉄|横浜高速鉄道|相模鉄道|相鉄|京浜急行電鉄|京王電鉄|京成電鉄|仙台市地下鉄|横浜市営地下鉄|名古屋市営地下鉄|京都市営地下鉄|神戸市営地下鉄|大阪メトロ|福岡市地下鉄|京福電気鉄道|東京モノレール|千葉都市モノレール|都営|つくばエクスプレス|名古屋臨海高速鉄道|多摩都市モノレール|湘南モノレール|日暮里・舎人ライナー)[・\s]*)+(?:[^\s・]{1,6}線(?=.))?\s*/;
+const cleanName = n => { const b = n.replace(/[（(][^）)]*[）)]/g, '').trim().replace(/(駅|停留場)$/, '').trim(), c = b.replace(CO_PRE, ''); return c || b; };
+// corrections ponctuelles : libellé Wikidata inhabituel, lecture absente de Wikidata et de Wikipédia
+const NAME_FIX = { JR博多: '博多' }, KANA_FIX = { 博多: 'はかた', 金山: 'かなやま', 体験坑道: 'たいけんこうどう', 宮脇: 'みやわき', 十国峠山頂: 'じっこくとうげさんちょう', 府中: 'ふちゅう' };
 const cleanKana = k => (k || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s/g, '').replace(/えき$/, '');
-const NOT_PAX = /(信号場|信号所|操車場|乗降場|仮駅)$/;
+const NOT_PAX = /(信号場|信号所|操車場|乗降場|仮駅|停留所|バス停)$|延伸新駅/;
 const dist = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * Math.cos(a.lat * Math.PI / 180));
 
 function order(rows, freight) {
   const m = new Map();
-  for (const r of rows) {
+  for (let r of rows) {
+    // libellé sans japonais (anglais ou identifiant Q) : titre de l'article de Wikipédia japonais, sinon ignorée
+    if (!/[ぁ-ヿ一-鿿]/.test(r.n)) { if (!r.jt) continue; r = { ...r, n: r.jt }; }
     const name = r.n.replace(/[（(][^）)]*[）)]/g, '');
-    if (NOT_PAX.test(name) || (!freight && /貨物駅$/.test(name))) continue;
+    if (/^No\.\d/.test(name) || NOT_PAX.test(name) || (!freight && /貨物駅$/.test(name))) continue;
     const pt = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(r.c); if (!pt) continue;
-    const e = m.get(r.id) || { id: r.id, n: cleanName(r.n), k: cleanKana(r.k || KANA[r.jt]), lat: +pt[2], lng: +pt[1], adj: new Set() };
+    const cn = cleanName(r.n), nn = NAME_FIX[cn] || cn;
+    const e = m.get(r.id) || { id: r.id, n: nn, k: cleanKana(r.k || KANA[r.jt]) || KANA_FIX[nn] || '', lat: +pt[2], lng: +pt[1], adj: new Set() };
     if (r.adj) e.adj.add(r.adj); m.set(r.id, e);
   }
   // fusionne les doublons de nom (même gare, plusieurs éléments) : garde le premier
@@ -105,7 +112,9 @@ async function fillKana(titles) {
     const batch = need.slice(i, i + 20);
     const u = 'https://ja.wikipedia.org/w/api.php?action=query&format=json&prop=extracts&exintro=1&explaintext=1&exsentences=1&exlimit=20&redirects=1&titles=' + encodeURIComponent(batch.join('|'));
     try {
-      const j = await (await fetch(u, { headers: { 'User-Agent': UA } })).json();
+      let j = null; // Wikipédia limite le débit : on réessaie avec une attente croissante
+      for (let k = 0; k < 5 && !j; k++) { const r = await fetch(u, { headers: { 'User-Agent': UA } }); if (r.ok) j = await r.json().catch(() => null); if (!j) await sleep(4000 * (k + 1)); }
+      if (!j) throw new Error('jawiki indisponible');
       const back = {}; for (const r of (j.query.redirects || []).concat(j.query.normalized || [])) back[r.to] = r.from;
       for (const p of Object.values(j.query.pages || {})) {
         const m = /^[^（(]*[（(]\s*([ぁ-ゖァ-ヺー・ゝゞ\s]+?)\s*[、,）)]/.exec(p.extract || '');
@@ -113,11 +122,18 @@ async function fillKana(titles) {
       }
       for (const t of batch) if (!(t in KANA)) KANA[t] = '';
     } catch (e) { console.error('! jawiki', e.message); }
-    await sleep(300);
+    await sleep(1000);
   }
 }
 
 (async () => {
+  // gares jamais ouvertes (Q11519484) ou désaffectées (Q106772341) — liste à part pour filtrer aussi les résultats en cache
+  if (refresh || !cache.__unbuilt2) {
+    const q = 'SELECT ?st WHERE { VALUES ?ty { wd:Q11519484 wd:Q106772341 } ?st wdt:P31 ?ty ; wdt:P17 wd:Q17 }';
+    const r = await fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), { headers: { 'User-Agent': UA, Accept: 'application/sparql-results+json' } });
+    delete cache.__unbuilt; cache.__unbuilt2 = (await r.json()).results.bindings.map(b => b.st.value.split('/').pop());
+  }
+  const UNBUILT = new Set(cache.__unbuilt2);
   const todo = lines.filter(l => (only.length ? only.includes(l.id) : l.st.length < 2));
   const res = {}, miss = [];
   for (const l of todo) {
@@ -125,10 +141,12 @@ async function fillKana(titles) {
     let rows = [];
     for (const t of titles) {
       if (refresh || !cache[t]) { try { cache[t] = await fetchRaw(t); } catch (e) { console.error('!', l.id, t, e.message); cache[t] = null; } await sleep(400); }
-      rows = rows.concat(cache[t] || []);
+      rows = rows.concat((cache[t] || []).filter(r => !UNBUILT.has(r.id)));
     }
     await fillKana(rows.filter(r => !r.k).map(r => r.jt));
     let st = order(rows, l.type === 'fret');
+    const noK = st.filter(s => !s[1]).map(s => s[0] + '駅');
+    if (noK.length) { await fillKana(noK); st.forEach(s => { if (!s[1]) s[1] = KANA[s[0] + '駅'] ? cleanKana(KANA[s[0] + '駅']) : ''; }); }
     if (l.cut) { // tronçon d'une ligne plus longue : garde les gares entre les deux extrémités
       const a = st.findIndex(s => s[0] === l.cut[0]), b = st.findIndex(s => s[0] === l.cut[1]);
       if (a < 0 || b < 0) console.log('   cut introuvable', l.id, l.cut.join('–'), a, b);

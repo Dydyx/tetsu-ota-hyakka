@@ -4,8 +4,9 @@
    Usage : servir le projet en local (ex. « py -m http.server 8765 »), ouvrir l'app dans un navigateur,
    puis dans la console : await import('./tools/build_media.js').then(m => m.build())
    Le fichier media.js est proposé au téléchargement : le placer dans js/data/.
+   Mise à jour : m.build({ incremental: true }) ne cherche que les requêtes absentes du media.js actuel.
    (Wikimedia limite fortement les scripts hors navigateur : d'où l'exécution dans la page.) */
-export async function build({ onProgress = console.log, save } = {}) {
+export async function build({ onProgress = console.log, save, incremental = false } = {}) {
   const T = window.T, D = T.data;
   const media = T.media; T.media = null; T.trTimeout = 6e5; /* vraies recherches, traductions complètes */
   /* Toutes les recherches faites par l'app (requête → nombre maximal de photos affichées) */
@@ -17,9 +18,10 @@ export async function build({ onProgress = console.log, save } = {}) {
   (D.haisen || []).forEach(h => add(h.q, 8));
   (D.ekiben || []).forEach(b => add(b.q, 6));
   const keep = p => ({ page: p.page, thumb: p.thumb, big: p.big, desc: T.excerpt(p.desc, 600), ...(p.ja ? { ja: T.excerpt(p.ja, 300) } : {}), ...(p.date ? { date: p.date } : {}), artist: T.excerpt(p.artist, 160), lic: p.lic, ...(p.lat ? { lat: +p.lat.toFixed(5), lng: +p.lng.toFixed(5) } : {}) });
-  const photos = {}, sounds = {}, fails = []; let i = 0;
+  const photos = {}, sounds = {}, fails = []; let i = 0; const old = incremental && media ? media : null;
   for (const [q, n] of Q) {
     i++;
+    if (old && old.photos[q] && old.photos[q].length) { photos[q] = old.photos[q]; continue; }
     for (let k = 0; k < 4; k++) {
       try { const l = await T.photos(q, n); photos[q] = l.map(keep); break; }
       catch (e) { if (k === 3) fails.push(q); await new Promise(r => setTimeout(r, 5000 * (k + 1))); }
@@ -27,6 +29,7 @@ export async function build({ onProgress = console.log, save } = {}) {
     if (i % 10 === 0) onProgress(`${i}/${Q.size} recherches`);
   }
   for (const s of D.sounds) {
+    if (old && old.sounds[s.id] && old.sounds[s.id].length) { sounds[s.id] = old.sounds[s.id]; continue; }
     try {
       let list = await T.soundFiles(s.files || []);
       if (list.length < 2 && s.q) { const more = await T.soundSearch(s.q, 4); list = list.concat(more.filter(m => !list.some(l => l.title === m.title))); }
@@ -37,7 +40,12 @@ export async function build({ onProgress = console.log, save } = {}) {
   }
   T.media = media; T.trTimeout = 0;
   const out = { date: new Date().toISOString().slice(0, 10), photos, sounds };
-  await fix(out, onProgress);
+  if (old) { /* contrôle qualité limité aux nouvelles recherches */
+    const fresh = { photos: {}, sounds: {} };
+    for (const q in photos) if (photos[q] !== old.photos[q]) fresh.photos[q] = photos[q];
+    for (const id in sounds) if (sounds[id] !== old.sounds[id]) fresh.sounds[id] = sounds[id];
+    await fix(fresh, onProgress); Object.assign(photos, fresh.photos); Object.assign(sounds, fresh.sounds);
+  } else await fix(out, onProgress);
   return finish(out, save, fails);
 }
 
