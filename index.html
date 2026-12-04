@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>鉄オタ百科 — Encyclopédie des otakus du train japonais</title>
+<meta name="description" content="Encyclopédie et parcours d'apprentissage pour les passionnés de trains japonais : 車両鉄, 路線鉄, 運用鉄, 撮り鉄, 乗り鉄, 音鉄, 時刻表鉄, 廃線, 駅弁.">
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="鉄オタ百科">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+  <a href="#/" class="brand"><span class="brand-badge">鉄</span><span class="brand-txt"><ruby>鉄<rt>てつ</rt></ruby>オタ<ruby>百科<rt>ひゃっか</rt></ruby></span></a>
+  <form class="top-search" id="topSearch" role="search"><input type="search" id="topSearchInput" placeholder="Rechercher : N700S, 只見線, 釜めし…" aria-label="Rechercher"></form>
+  <a href="#/reglages" class="icon-btn" aria-label="Réglages" title="Réglages">⚙</a>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Sections"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<nav class="bottomnav" aria-label="Navigation">
+  <a href="#/" data-nav="home"><span>⌂</span><small>ホーム</small></a>
+  <a href="#/rosen/map" data-nav="map"><span>🗾</span><small>路線図</small></a>
+  <a href="#/recherche" data-nav="search"><span>⌕</span><small>検索</small></a>
+  <a href="#/glossaire" data-nav="gloss"><span>辞</span><small>用語集</small></a>
+  <a href="#/moi" data-nav="me"><span>★</span><small>マイ</small></a>
+</nav>
+<div class="scrim" id="scrim"></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/util.js"></script>
+<script src="js/data/meta.js"></script>
+<script src="js/data/trains.js"></script>
+<script src="js/data/lines.js"></script>
+<script src="js/data/photo.js"></script>
+<script src="js/data/nori.js"></script>
+<script src="js/data/sounds.js"></script>
+<script src="js/data/jikoku.js"></script>
+<script src="js/data/haisen.js"></script>
+<script src="js/data/ekiben.js"></script>
+<script src="js/data/learn.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/views.js"></script>
+<script src="js/views2.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

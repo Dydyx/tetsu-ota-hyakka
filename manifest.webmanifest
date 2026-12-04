@@ -1,0 +1,25 @@
+{
+  "name": "鉄オタ百科 — Encyclopédie des otakus du train japonais",
+  "short_name": "鉄オタ百科",
+  "description": "Encyclopédie, cartes, quiz et parcours de progression pour les passionnés de trains japonais (車両鉄, 路線鉄, 撮り鉄, 乗り鉄, 音鉄, 駅弁…).",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14213d",
+  "theme_color": "#14213d",
+  "categories": ["education", "travel", "reference"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Carte du réseau", "short_name": "路線図", "url": "./#/rosen/map" },
+    { "name": "Encyclopédie des trains", "short_name": "車両図鑑", "url": "./#/sharyo/zukan" },
+    { "name": "Mon carnet", "short_name": "マイページ", "url": "./#/moi" }
+  ]
+}

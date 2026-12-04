@@ -1,0 +1,47 @@
+/* Service worker — 鉄オタ百科 */
+const VERSION = 'v1';
+const SHELL = 'tetsu-shell-' + VERSION;
+const IMG = 'tetsu-img';
+const TILE = 'tetsu-tile';
+const FILES = [
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  'js/util.js', 'js/data/meta.js', 'js/data/trains.js', 'js/data/lines.js', 'js/data/photo.js', 'js/data/nori.js',
+  'js/data/sounds.js', 'js/data/jikoku.js', 'js/data/haisen.js', 'js/data/ekiben.js', 'js/data/learn.js',
+  'js/quiz.js', 'js/views.js', 'js/views2.js', 'js/app.js',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('tetsu-shell-') && k !== SHELL).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+async function trim(name, max) {
+  const c = await caches.open(name), keys = await c.keys();
+  for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
+}
+async function cacheFirst(req, name, max) {
+  const c = await caches.open(name), hit = await c.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok || res.type === 'opaque') { c.put(req, res.clone()); if (max) trim(name, max); }
+  return res;
+}
+/* App : réseau d’abord (mises à jour rapides), cache si hors ligne */
+async function networkFirst(req) {
+  const c = await caches.open(SHELL);
+  try { const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res; }
+  catch (e) { return (await c.match(req, { ignoreSearch: true })) || (await c.match('index.html')); }
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request; if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin === location.origin) return e.respondWith(networkFirst(req));
+  if (/fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com|unpkg\.com/.test(u.host)) return e.respondWith(cacheFirst(req, SHELL));
+  if (u.host === 'upload.wikimedia.org') return e.respondWith(cacheFirst(req, IMG, 600));
+  if (/cyberjapandata\.gsi\.go\.jp|tile\.openstreetmap\.org|tiles\.openrailwaymap\.org/.test(u.host)) return e.respondWith(cacheFirst(req, TILE, 1500));
+  /* API Commons, Overpass : gérés par la page */
+});
