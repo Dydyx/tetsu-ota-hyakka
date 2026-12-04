@@ -1,5 +1,5 @@
 /* Service worker — 鉄オタ百科 */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const SHELL = 'tetsu-shell-' + VERSION;
 const IMG = 'tetsu-img';
 const TILE = 'tetsu-tile';

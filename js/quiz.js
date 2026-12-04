@@ -168,7 +168,7 @@ T.buildQuiz = (sec, mode) => {
 };
 T.recordAnswer = (sec, q, ok) => {
   const p = P.get(); p.errq = p.errq || {};
-  if (ok) delete p.errq[q.id]; else p.errq[q.id] = { id: q.id, q: q.q, a: q.a, e: q.e, l: q.l };
+  if (ok) delete p.errq[q.id]; else p.errq[q.id] = { id: q.id, q: q.q, a: q.a, e: q.e, l: q.l, ...(q.img ? { img: q.img, credit: q.credit } : {}) };
   const keys = Object.keys(p.errq); if (keys.length > 300) keys.slice(0, keys.length - 300).forEach(k => delete p.errq[k]);
   P.save(p);
 };

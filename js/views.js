@@ -74,6 +74,7 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => { if (e.target.id === 'qNext') { T._quiz.i++; T.renderQuiz(); } });
 
 /* ---------- Onglet QCM ---------- */
+const MODE_FR = { 1: 'Débutant', 2: 'Intermédiaire', 3: 'Expert', mix: 'Mélange', voc: 'Vocabulaire', err: 'Révision des erreurs', photo: 'Photo' };
 V.quiz = secId => {
   const s = S(secId), { hand, gen, voc, all } = T.questions(secId);
   const errs = Object.keys(P.get().errq || {}).filter(k => k.startsWith(secId + ':')).length;
@@ -83,13 +84,13 @@ V.quiz = secId => {
   const hist = (P.get().history || []).filter(h => h.sec === secId).slice(-5).reverse();
   return T.frame(secId, 'quiz', `<div class="quiz" id="quizBox"><p>${all.length} questions disponibles (${hand.length} rédigées, ${gen.length} générées à partir de l’encyclopédie, ${voc.length} de vocabulaire). Chaque série compte 10 questions ; chaque bonne réponse rapporte de l’expérience selon le niveau.</p>
   <div class="lvlpick">${modes.map(([m, jp, fr, n]) => `<button class="card" data-mode="${m}" ${n ? '' : 'disabled'}><div class="jpbig" style="font-size:1.3rem">${jp}</div><div><b>${fr}</b></div><div class="small muted">${n} question${n > 1 ? 's' : ''}</div></button>`).join('')}</div>
-  ${hist.length ? `<h3>Dernières séries</h3><ul class="small">${hist.map(h => `<li>${new Date(h.t).toLocaleDateString('fr-FR')} — ${h.mode} : <b>${h.score}/${h.n}</b> (+${h.xp} XP)</li>`).join('')}</ul>` : ''}</div>`);
+  ${hist.length ? `<h3>Dernières séries</h3><ul class="small">${hist.map(h => `<li>${new Date(h.t).toLocaleDateString('fr-FR')} — ${MODE_FR[h.mode] || h.mode} : <b>${h.score}/${h.n}</b> (+${h.xp} XP)</li>`).join('')}</ul>` : ''}</div>`);
 };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-mode]'); if (!b) return;
   const sec = location.hash.split('/')[1], mode = b.dataset.mode;
   T._quiz = { sec, mode, i: 0, score: 0, answers: [], items: [] };
-  if (mode === 'photo') { $('#quizBox').innerHTML = '<p>Préparation des photos…</p><div class="skel" style="height:240px"></div>'; T._quiz.items = await T.photoQuiz(); }
+  if (mode === 'photo') { $('#quizBox').innerHTML = '<p>Préparation des photos…</p><div class="skel" style="height:240px"></div>'; T._quiz.items = await T.photoQuiz(sec); }
   else T._quiz.items = T.buildQuiz(sec, mode);
   if (!T._quiz.items.length) { $('#quizBox').innerHTML = '<p>Aucune question pour ce mode (connexion nécessaire pour les photos).</p>'; return; }
   T.renderQuiz();
@@ -109,14 +110,14 @@ T.renderQuiz = () => {
   box.innerHTML = `<div class="qhead"><span>Question ${Q.i + 1} / ${Q.items.length}</span><span>Score : ${Q.score}</span></div><div class="qprog"><i style="width:${Q.i / Q.items.length * 100}%"></i></div>${T.qHtml(q, 'quiz')}`;
 };
 /* Quiz photo : identifier la série sur une photo Wikimedia Commons */
-T.photoQuiz = async () => {
+T.photoQuiz = async sec => {
   const pool = D.trains.filter(t => t.q), items = [];
   for (const t of T.pick(pool, 8)) {
     try {
       const ph = (await T.photos(t.q, 3))[0]; if (!ph) continue;
       const others = T.pick(pool.filter(x => x.id !== t.id && (x.cat === t.cat || Math.random() < .25)), 3);
       if (others.length < 3) continue;
-      items.push({ q: 'Quel train apparaît sur cette photo ?', img: ph.thumb, credit: `© ${ph.artist} · ${ph.lic} · Wikimedia Commons`, opts: T.shuffle([{ a: t.n, ok: true }, ...others.map(o => ({ a: o.n, ok: false }))]), e: `${t.n} (${T.data.ops[t.op][0]}). ${T.excerpt(ph.desc, 160)}`, l: 2, id: '' });
+      items.push({ q: 'Quel train apparaît sur cette photo ?', img: ph.thumb, credit: `© ${ph.artist} · ${ph.lic} · Wikimedia Commons`, a: [t.n, ...others.map(o => o.n)], opts: T.shuffle([{ a: t.n, ok: true }, ...others.map(o => ({ a: o.n, ok: false }))]), e: `${t.n} (${T.data.ops[t.op][0]}). ${T.excerpt(ph.desc, 160)}`, l: 2, id: `${sec}:p${t.id}` });
     } catch (e) { }
     if (items.length >= 6) break;
   }
