@@ -65,7 +65,7 @@ const G = {
     TR.forEach(t => {
       out.push(mc(`Quelle compagnie exploite (ou a exploité) le <b>${T.tname(t.n)}</b> ?`, opName(t.op), Object.values(D.ops).map(o => o[0]), t.d, 1));
       if (t.y) out.push(mc(`En quelle année le <b>${T.tname(t.n)}</b> a-t-il été mis en service ?`, String(t.y), [t.y - 9, t.y - 4, t.y + 5, t.y + 11, t.y - 15].map(String), `${t.n} : ${t.y}.`, 3));
-      if (t.v && t.v > 30) out.push(mc(`Quelle est la vitesse maximale en service du <b>${T.tname(t.n)}</b> ?`, t.v + ' km/h', [...new Set(TR.map(x => x.v + ' km/h'))], `${t.n} : ${t.v} km/h.`, 3));
+      if (t.v && t.v > 30) out.push(mc(`Quelle est la vitesse maximale en service du <b>${T.tname(t.n)}</b> ?`, t.v + ' km/h', [...new Set(TR.filter(x => x.v).map(x => x.v + ' km/h'))], `${t.n} : ${t.v} km/h.`, 3));
       out.push(mc(`À quelle catégorie appartient le <b>${T.tname(t.n)}</b> ?`, D.cats[t.cat][0], Object.values(D.cats).map(c => c[0]), `${t.n} : ${D.cats[t.cat][2]}.`, 1));
       if (t.nick) out.push(mc(`Quel train porte le surnom ${T.R(t.nick)} ?`, t.n, TR.filter(x => x.cat === t.cat || Math.random() < .3).map(x => x.n), t.d, 2));
     });

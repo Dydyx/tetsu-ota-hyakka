@@ -286,7 +286,7 @@ function unyoTrain(id) {
   const km = ls.reduce((a, l) => a + l.km, 0);
   return T.frame('unyo', 'list', `<a class="back" href="#/unyo/list">← Du train aux lignes</a>
   <div class="title-jp">${T.tname(t.n)}</div><div class="sub">${t.nick ? R(t.nick) + ' · ' : ''}${opN(t.op)} · ${D.cats[t.cat][2]}</div>
-  <div class="kpi"><div><b>${ls.length}</b><small>lignes d’affectation</small></div><div><b>${Math.round(km)}</b><small>km de lignes</small></div><div><b>${t.v}</b><small>km/h max</small></div><div><b class="small">${esc(t.cars)}</b><small>voitures</small></div></div>
+  <div class="kpi"><div><b>${ls.length}</b><small>lignes d’affectation</small></div><div><b>${Math.round(km)}</b><small>km de lignes</small></div><div><b>${t.v || '—'}</b><small>km/h max</small></div><div><b class="small">${esc(t.cars)}</b><small>voitures</small></div></div>
   ${t.depot ? `<p><b>Dépôt :</b> <span class="jp">${t.depot}</span></p>` : ''}
   <div class="cols" style="margin-top:12px"><div>${ls.length ? miniMap(async el => { const { L, map } = await T.makeMap(el); const d = drawLines(L, map, ls, { weight: 6 }); map.fitBounds(L.featureGroup(d.map(x => x[1])).getBounds(), { padding: [20, 20] }); }, 'map') : '<p class="muted">Lignes non couvertes par l’encyclopédie.</p>'}</div>
   <div>${ls.map(l => `<div class="panel" style="--sec:${l.c}"><h3 style="margin:0" class="jp"><a href="#/rosen/line/${l.id}"><ruby>${l.n}<rt>${l.k}</rt></ruby></a></h3><div class="small muted">${l.fr} · ${ends(l)} · ${l.km} km</div>${l.services ? `<div class="small">${R(l.services)}</div>` : ''}</div>`).join('')}</div></div>
