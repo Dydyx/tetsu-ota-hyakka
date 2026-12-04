@@ -102,7 +102,7 @@ T.renderQuiz = () => {
     const pct = Q.score / Q.items.length;
     box.innerHTML = `<div class="panel" style="text-align:center"><div class="score">${Q.score} / ${Q.items.length}</div>
       <p>${pct === 1 ? '満点！ Parfait !' : pct >= .7 ? 'お見事！ Très bien !' : pct >= .4 ? 'もう少し！ Encore un effort !' : 'がんばろう！ Courage, révisez l’encyclopédie !'}</p>
-      <p><b>+${xp} XP</b> en ${S(Q.sec).k}</p><div class="row" style="justify-content:center"><button class="btn primary" data-mode="${Q.mode}">Rejouer</button><a class="btn" href="#/${Q.sec}/quiz">Changer de mode</a><a class="btn" href="#/${Q.sec}/learn">Mes missions</a></div></div>`;
+      <p><b>+${xp} XP</b> en ${S(Q.sec).k}</p><div class="row" style="justify-content:center"><button class="btn primary" data-mode="${Q.mode}">Rejouer</button><a class="btn" href="#/${Q.sec}/quiz" onclick="if (location.hash === this.getAttribute('href')) { T.route(); return false; }">Changer de mode</a><a class="btn" href="#/${Q.sec}/learn">Mes missions</a></div></div>`;
     return;
   }
   const q = Q.items[Q.i];
