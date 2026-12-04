@@ -31,11 +31,14 @@ const chipRow = (name, list) => `<div class="chips" data-chips="${name}"><button
 const lineChip = id => { const l = lineOf(id); return l ? `<a class="badge" style="border-color:${l.c}" href="#/rosen/line/${l.id}"><ruby>${l.n}<rt>${l.k}</rt></ruby></a>` : ''; };
 const trainCard = (t, href) => `<a class="card pad-l" href="${href || '#/sharyo/train/' + t.id}" data-f="${esc(T.norm(t.n + ' ' + T.plain(t.nick) + ' ' + t.q + ' ' + D.ops[t.op].join(' ') + ' ' + D.cats[t.cat].join(' ')))}" data-cat="${t.cat}" data-op="${t.op}" data-st="${t.st}" style="--c:${t.st === 'x' ? '#8a8f9c' : 'var(--sec)'}"><span class="stripe"></span>
   <div class="spread"><h3 class="jp" style="margin:0">${T.tname(t.n)}</h3>${T.badgeSt(t.st)}</div>
-  ${t.nick ? `<div class="small">${R(t.nick)}</div>` : ''}<div class="meta">${opN(t.op)} · ${D.cats[t.cat][2]} · ${t.y}${t.end ? '–' + t.end : ''} · ${t.v} km/h</div></a>`;
+  ${t.nick ? `<div class="small">${R(t.nick)}</div>` : ''}<div class="meta">${opN(t.op)} · ${D.cats[t.cat][2]}${t.y ? ' · ' + t.y : ''}${t.end ? '–' + t.end : ''}${t.v ? ' · ' + t.v + ' km/h' : ''}</div></a>`;
+const ends = l => l.st.length > 1 ? `${l.st[0][0]} – ${l.st[l.st.length - 1][0]}` : (l.ends || []).join(' – ');
+const opSelect = codes => `<select class="input" data-sel="op" aria-label="Compagnie"><option value="">Toutes les compagnies (${codes.length})</option>${codes.sort((a, b) => (D.ops[a] || [a, a])[1].localeCompare((D.ops[b] || [b, b])[1], 'ja')).map(o => `<option value="${o}">${(D.ops[o] || [o])[0]} — ${(D.ops[o] || [, , o])[2]}</option>`).join('')}</select>`;
 function bindFilters(root = document) {
   const apply = () => {
     const q = T.norm(($('[data-filter]', root) || {}).value || '');
     const sel = {}; $$('[data-chips]', root).forEach(c => { const on = $('.chip.on', c); sel[c.dataset.chips] = on ? on.dataset.v : ''; });
+    $$('select[data-sel]', root).forEach(s => { sel[s.dataset.sel] = s.value; });
     $$('[data-f]', root).forEach(el => {
       let ok = !q || el.dataset.f.includes(q);
       for (const [k, v] of Object.entries(sel)) if (v && !(el.dataset[k] || '').split(' ').includes(v)) ok = false;
@@ -44,6 +47,7 @@ function bindFilters(root = document) {
     const cnt = $('[data-count]', root); if (cnt) cnt.textContent = $$('[data-f]', root).filter(e => !e.hidden).length;
   };
   $$('[data-filter]', root).forEach(i => i.addEventListener('input', apply));
+  $$('select[data-sel]', root).forEach(s => s.addEventListener('change', apply));
   $$('[data-chips]', root).forEach(c => c.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; $$('.chip', c).forEach(x => x.classList.remove('on')); b.classList.add('on'); apply(); }));
   apply();
 }
@@ -51,8 +55,9 @@ T.bindFilters = bindFilters;
 const galleryBox = (q, n = 6) => { const id = 'g' + Math.random().toString(36).slice(2, 8); run(() => T.gallery($('#' + id), q, n)); return `<div id="${id}"></div>`; };
 const miniMap = (fn, cls = 'map sm') => { const id = 'm' + Math.random().toString(36).slice(2, 8); run(async () => { const el = $('#' + id); if (!el) return; try { await fn(el); } catch (e) { el.innerHTML = `<p class="muted small" style="padding:12px">Carte indisponible : ${esc(e.message)}</p>`; } }); return `<div id="${id}" class="${cls}"></div>`; };
 const extLinks = (ja, en) => `<p class="small">Pour aller plus loin : <a target="_blank" rel="noopener" href="https://ja.wikipedia.org/w/index.php?search=${encodeURIComponent(ja)}">Wikipedia (japonais) ↗</a> · <a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(ja)}&tbm=isch">photos ↗</a>${en ? ` · <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(en)}">vidéos ↗</a>` : ''}</p>`;
-const drawLines = (L, map, lines, opts = {}) => lines.map(l => {
-  const pts = l.st.map(s => [s[2], s[3]]); if (l.loop) pts.push(pts[0]);
+const drawLines = (L, map, lines, opts = {}) => lines.filter(l => l.st.length > 1).map(l => {
+  // s[4] : début d'un embranchement (>0 : raccordé à la gare d'index s[4]-1 ; <0 : segment isolé)
+  const pts = []; l.st.forEach((s, i) => { if (i === 0 || s[4]) { const j = l.st[s[4] - 1]; pts.push(s[4] > 0 && j ? [[j[2], j[3]]] : []); } pts[pts.length - 1].push([s[2], s[3]]); }); if (l.loop) pts[0].push(pts[0][0]);
   const pl = L.polyline(pts, { color: l.c, weight: opts.weight || (l.type === 'sk' ? 5 : 3.5), opacity: .9 }).addTo(map);
   pl.bindTooltip(`<b><ruby>${l.n}<rt>${l.k}</rt></ruby></b><br>${l.fr}`, { sticky: true });
   return [l, pl];
@@ -71,10 +76,10 @@ V.sharyo = (tab = 'zukan', id) => {
   ${filters('t', 'Filtrer : E5, はやぶさ, JR東海, vapeur…')}
   ${chipRow('cat', Object.entries(D.cats).map(([k, v]) => [k, v[0], v[1], v[2]]))}
   ${chipRow('st', Object.entries(D.status).map(([k, v]) => [k, v[0], v[1], v[2]]))}
-  <div class="chips" data-chips="op"><button class="chip on" data-v="">Toutes compagnies</button>${ops.map(o => `<button class="chip" data-v="${o}">${D.ops[o][0]}</button>`).join('')}</div>
+  <div class="filters">${opSelect(ops)}</div>
   <p class="small muted"><span data-count></span> séries affichées</p>
   <div class="grid">${D.trains.map(t => trainCard(t)).join('')}</div>
-  <p class="note small">Le Japon compte des milliers de séries de matériel roulant depuis 1872. Cette encyclopédie couvre les séries majeures, emblématiques et actuelles ; les liens « Wikipedia japonais » de chaque fiche mènent aux listes exhaustives (« 日本の鉄道車両一覧 »).</p>`);
+  <p class="note small">Le Japon compte des milliers de séries de matériel roulant depuis 1872. Cette encyclopédie couvre le matériel en service en 2026 de toutes les compagnies (JR, privées, métros, tramways, monorails, funiculaires, fret) et les séries historiques majeures ; les liens « Wikipedia japonais » de chaque fiche mènent aux listes exhaustives (« 日本の鉄道車両一覧 »).</p>`);
 };
 function trainDetail(id) {
   const t = trainOf(id); if (!t) return '<p>Train introuvable.</p>';
@@ -87,8 +92,8 @@ function trainDetail(id) {
     <div class="collect">${T.collectBtn('sharyo-seen', t.id, 'sharyo', '見た Vu')}${T.collectBtn('sharyo-shot', t.id, 'tori', '撮った Photographié', 8)}${T.collectBtn('sharyo-rode', t.id, 'nori', '乗った Emprunté', 8)}</div>
     <h3>📷 Photos <span class="muted small">(lieu de prise de vue indiqué sous chaque photo)</span></h3>${galleryBox(t.q, 8)}
   </div><div>
-    <div class="panel"><dl class="dl"><dt>Compagnie</dt><dd>${R(`{${D.ops[t.op][0]}|${D.ops[t.op][1]}|${D.ops[t.op][2]}}`)}</dd><dt>Mise en service</dt><dd>${t.y}</dd>${t.end ? `<dt>Retrait</dt><dd>${t.end}${t.end > 2026 ? ' (prévu)' : ''}</dd>` : ''}
-      <dt>Vitesse max.</dt><dd>${t.v} km/h</dd><dt>Composition</dt><dd>${esc(t.cars)} voiture(s)</dd>${t.depot ? `<dt>Dépôt</dt><dd class="jp">${t.depot}</dd>` : ''}</dl></div>
+    <div class="panel"><dl class="dl"><dt>Compagnie</dt><dd><a href="#/rosen/co/${t.op}">${R(`{${D.ops[t.op][0]}|${D.ops[t.op][1]}|${D.ops[t.op][2]}}`)}</a></dd>${t.y ? `<dt>Mise en service</dt><dd>${t.y}</dd>` : ''}${t.end ? `<dt>Retrait</dt><dd>${t.end}${t.end > 2026 ? ' (prévu)' : ''}</dd>` : ''}
+      ${t.v ? `<dt>Vitesse max.</dt><dd>${t.v} km/h</dd>` : ''}${t.cars && t.cars !== '—' ? `<dt>Composition</dt><dd>${esc(t.cars)} ${/^[\d ,/à+–-]+$/.test(t.cars) ? 'voiture(s)' : ''}</dd>` : ''}${t.depot ? `<dt>Dépôt</dt><dd class="jp">${t.depot}</dd>` : ''}</dl></div>
     <div class="panel"><h3>Lignes</h3><div class="row">${t.lines.map(lineChip).join(' ') || '<span class="muted small">Ligne(s) hors encyclopédie ou matériel retiré.</span>'}</div><p class="small"><a href="#/unyo/train/${t.id}">Voir ses affectations détaillées (運用鉄) →</a></p></div>
     <div class="panel"><h3>📍 Où et quand le voir</h3><p>${R(t.tip || '—')}</p>${spots.length ? `<p class="small"><b>Spots photo :</b> ${spots.map(s => `<a href="#/tori/spot/${s.id}">${s.n}</a>`).join('、')}</p>` : ''}</div>
     ${extLinks(t.n.replace(/ .*/, '') + (t.cat === 'shinkansen' ? ' 新幹線' : ''), t.n + ' 走行')}
@@ -148,8 +153,8 @@ T.decodeKigo = raw => {
 };
 function nenpyo() {
   const ev = [];
-  D.trains.forEach(t => { ev.push([t.y, `Mise en service : [[t:${t.id}]]`]); if (t.end && t.end <= 2027) ev.push([t.end, `Retrait${t.end > 2026 ? ' prévu' : ''} : [[t:${t.id}]]`]); });
-  D.lines.forEach(l => ev.push([l.open, `Ouverture : [[l:${l.id}]]`]));
+  D.trains.forEach(t => { if (t.y) ev.push([t.y, `Mise en service : [[t:${t.id}]]`]); if (t.end && t.end <= 2027) ev.push([t.end, `Retrait${t.end > 2026 ? ' prévu' : ''} : [[t:${t.id}]]`]); });
+  D.lines.forEach(l => { if (l.open) ev.push([l.open, `Ouverture : [[l:${l.id}]]`]); });
   [[1872, 'Première ligne Shimbashi–Yokohama'], [1906, 'Loi de nationalisation des chemins de fer'], [1949, 'Création de la {日本国有鉄道|にほんこくゆうてつどう|JNR}'], [1987, 'Privatisation : naissance des 7 sociétés {JR|ジェイアール|Japan Railways}'], [1988, 'Ouverture du tunnel du Seikan et du Grand pont de Seto'], [2011, 'Séisme et tsunami du Tōhoku : lignes côtières dévastées'], [2015, 'Record du monde de la L0 à 603 km/h'], [2024, 'Hokuriku Shinkansen jusqu’à Tsuruga'], [2027, 'Fin prévue du 500系 et de la Doctor Yellow T5']].forEach(e => ev.push([e[0], '<b>' + e[1] + '</b>']));
   ev.sort((a, b) => a[0] - b[0]);
   const by = {}; ev.forEach(([y, t]) => (by[y] = by[y] || []).push(t));
@@ -159,14 +164,14 @@ function nenpyo() {
 /* ============================== 路線鉄 ============================== */
 V.rosen = (tab = 'map', id) => {
   if (tab === 'line') return lineDetail(id);
+  if (tab === 'co') return id ? coDetail(id) : coList();
   if (tab === 'learn') return V.learn('rosen');
   if (tab === 'quiz') return V.quiz('rosen');
   if (tab === 'list') {
     run(() => bindFilters());
-    const types = [['sk', '新幹線', 'しんかんせん', 'Shinkansen'], ['jr', 'JR在来線', 'ジェイアールざいらいせん', 'Lignes classiques JR'], ['pv', '私鉄', 'してつ', 'Compagnies privées'], ['3s', '第三セクター', 'だいさんセクター', '3e secteur'], ['mt', '地下鉄', 'ちかてつ', 'Métro']];
-    return T.frame('rosen', 'list', `${filters('l', 'Filtrer : 東海道, Tadami, gare de 姨捨…')}${chipRow('type', types)}<p class="small muted"><span data-count></span> lignes</p>
-    <div class="grid">${D.lines.map(l => `<a class="card pad-l" href="#/rosen/line/${l.id}" style="--c:${l.c}" data-type="${l.type}" data-f="${esc(T.norm(l.n + l.k + l.fr + D.ops[l.op].join(' ') + l.st.map(s => s[0] + s[1] + T.romaji(s[1])).join(' ')))}"><span class="stripe"></span>
-      <h3 class="jp" style="margin:0"><ruby>${l.n}<rt>${l.k}</rt></ruby></h3><div class="small">${l.fr}</div><div class="meta">${opN(l.op)} · ${l.km} km · ${l.st[0][0]} – ${l.st[l.st.length - 1][0]}</div>
+    return T.frame('rosen', 'list', `${filters('l', 'Filtrer : 東海道, Tadami, gare de 姨捨…')}${chipRow('type', D.ltypes)}<div class="filters">${opSelect([...new Set(D.lines.map(l => l.op))])}</div><p class="small muted"><span data-count></span> lignes</p>
+    <div class="grid">${D.lines.map(l => `<a class="card pad-l" href="#/rosen/line/${l.id}" style="--c:${l.c}" data-type="${l.type}" data-op="${l.op}" data-f="${esc(T.norm(l.n + l.k + l.fr + D.ops[l.op].join(' ') + l.st.map(s => s[0] + s[1] + T.romaji(s[1])).join(' ')))}"><span class="stripe"></span>
+      <h3 class="jp" style="margin:0"><ruby>${l.n}<rt>${l.k}</rt></ruby></h3><div class="small">${l.fr}</div><div class="meta">${opN(l.op)} · ${l.km} km · ${ends(l)}</div>
       ${P.has('rosen-ridden', l.id) ? '<span class="badge ok">乗車済 parcourue</span>' : ''}</a>`).join('')}</div>`);
   }
   /* Carte */
@@ -212,19 +217,45 @@ function lineDetail(id) {
   return T.frame('rosen', 'list', `<a class="back" href="#/rosen/list">← Toutes les lignes</a>
   <div class="cols"><div>
     <div class="title-jp"><ruby>${l.n}<rt>${l.k}</rt></ruby></div><div class="sub">${l.fr}</div>
-    <div class="row">${T.opBadge(l.op)}<span class="badge">${l.km} km</span><span class="badge">${l.gauge} mm</span><span class="badge">⚡ ${esc(l.elec)}</span><span class="badge">${l.open}</span><span class="badge">${l.vmax} km/h max</span></div>
+    <div class="row"><a href="#/rosen/co/${l.op}">${T.opBadge(l.op)}</a><span class="badge">${l.km} km</span>${l.gauge ? `<span class="badge">${l.gauge} mm</span>` : ''}${l.elec ? `<span class="badge">⚡ ${esc(l.elec)}</span>` : ''}${l.open ? `<span class="badge">${l.open}</span>` : ''}${l.vmax ? `<span class="badge">${l.vmax} km/h max</span>` : ''}</div>
     <div class="collect">${T.collectBtn('rosen-ridden', l.id, 'nori', '乗車済 Parcourue', 10)}</div>
     <p>${R(l.d)}</p>
-    <div class="panel" style="--sec:${l.c}"><h3 style="margin-top:0">🚃 Bien l’emprunter</h3><p>${R(l.ride)}</p>${l.services ? `<p class="small"><b>Services :</b> ${R(l.services)}</p>` : ''}</div>
-    ${miniMap(async el => { const { L, map } = await T.makeMap(el); const [[, pl]] = drawLines(L, map, [l], { weight: 6 }); l.st.forEach(s => L.circleMarker([s[2], s[3]], { radius: 5, color: l.c, fillColor: '#fff', fillOpacity: 1, weight: 3 }).bindTooltip(`<ruby>${s[0]}<rt>${s[1]}</rt></ruby> ${T.romaji(s[1])}`).addTo(map)); map.fitBounds(pl.getBounds(), { padding: [20, 20] }); }, 'map')}
+    ${l.ride || l.services ? `<div class="panel" style="--sec:${l.c}"><h3 style="margin-top:0">🚃 Bien l’emprunter</h3>${l.ride ? `<p>${R(l.ride)}</p>` : ''}${l.services ? `<p class="small"><b>Services :</b> ${R(l.services)}</p>` : ''}</div>` : ''}
+    ${l.st.length < 2 ? '' : miniMap(async el => { const { L, map } = await T.makeMap(el); const [[, pl]] = drawLines(L, map, [l], { weight: 6 }); l.st.forEach(s => L.circleMarker([s[2], s[3]], { radius: 5, color: l.c, fillColor: '#fff', fillOpacity: 1, weight: 3 }).bindTooltip(`<ruby>${s[0]}<rt>${s[1]}</rt></ruby> ${T.romaji(s[1])}`).addTo(map)); map.fitBounds(pl.getBounds(), { padding: [20, 20] }); }, 'map')}
     <h3>📷 Photos</h3>${galleryBox(l.n + ' ' + l.fr.replace(/\(.*\)/, ''), 6)}
   </div><div>
-    <div class="panel"><h3 style="margin-top:0">Gares principales</h3><ul class="stations" style="--c:${l.c}">${l.st.map(s => `<li>${stHtml(s)}</li>`).join('')}</ul><p class="small muted">Sélection de gares ; liste complète sur Wikipedia.</p></div>
+    ${l.st.length ? `<div class="panel"><h3 style="margin-top:0">${l.full ? `Gares (${l.st.length})` : 'Gares principales'}</h3><ul class="stations" style="--c:${l.c}">${l.st.map(s => `<li>${stHtml(s)}</li>`).join('')}</ul><p class="small muted">${l.full ? 'Liste et positions : Wikidata (CC0).' : 'Sélection de gares ; liste complète sur Wikipedia.'}</p></div>` : `<div class="panel"><h3 style="margin-top:0">Terminus</h3><p class="jp">${ends(l) || '—'}</p></div>`}
     <div class="panel"><h3 style="margin-top:0">Trains qui y circulent</h3>${trains.length ? `<div class="row">${trains.map(t => `<a class="badge" href="#/sharyo/train/${t.id}">${T.tname(t.n)}</a>`).join('')}</div>` : '<p class="muted small">—</p>'}</div>
     ${spots.length ? `<div class="panel"><h3 style="margin-top:0">撮影地 Spots photo</h3>${spots.map(s => `<div><a href="#/tori/spot/${s.id}">${s.n}</a> <span class="small muted">${s.fr}</span></div>`).join('')}</div>` : ''}
     ${views.length ? `<div class="panel"><h3 style="margin-top:0">車窓 Paysages</h3>${views.map(v => `<div><a href="#/nori/view/${v.id}">${v.n}</a> <span class="small muted">${v.side}</span></div>`).join('')}</div>` : ''}
     ${extLinks(l.n, l.n + ' 前面展望')}
   </div></div>`, l.fr);
+}
+
+/* ---------- Compagnies ---------- */
+const KINDS = [['jr', 'JRグループ', 'ジェイアールグループ', 'Groupe JR'], ['major', '大手私鉄', 'おおてしてつ', 'Grands privés'], ['metro', '地下鉄', 'ちかてつ', 'Métros'], ['urban', '都市鉄道', 'としてつどう', 'Lignes urbaines'], ['local', '地方鉄道', 'ちほうてつどう', 'Lignes régionales'], ['tram', '路面電車', 'ろめんでんしゃ', 'Tramways'], ['mono', 'モノレール・新交通', 'モノレール・しんこうつう', 'Monorails & AGT'], ['cable', 'ケーブルカー', 'ケーブルカー', 'Funiculaires'], ['fret', '貨物', 'かもつ', 'Fret']];
+const coKind = op => (D.co[op] || {}).kind || (/^JR/.test(op) ? 'jr' : 'local');
+function coList() {
+  run(() => bindFilters());
+  const codes = [...new Set([...D.lines.map(l => l.op), ...D.trains.map(t => t.op), ...Object.keys(D.co)])].filter(o => D.ops[o] && o !== 'JNR' && o !== 'PRIV');
+  codes.sort((a, b) => D.ops[a][1].localeCompare(D.ops[b][1], 'ja'));
+  return T.frame('rosen', 'co', `<p>${R('Toutes les compagnies de l’encyclopédie : {JR|ジェイアール|ex-chemins de fer nationaux}, {大手私鉄|おおてしてつ|grands groupes privés}, métros, {第三セクター|だいさんセクター|sociétés mixtes publiques-privées}, tramways, funiculaires et fret. Chaque fiche regroupe ses lignes et son matériel.')}</p>
+  ${filters('c', 'Filtrer : Keikyū, 広島, monorail…')}${chipRow('kind', KINDS)}<p class="small muted"><span data-count></span> compagnies</p>
+  <div class="grid">${codes.map(o => { const c = D.co[o] || {}, nl = D.lines.filter(l => l.op === o).length, nt = D.trains.filter(t => t.op === o).length;
+    return `<a class="card pad-l" href="#/rosen/co/${o}" data-kind="${coKind(o)}" data-f="${esc(T.norm(D.ops[o].join(' ') + ' ' + (c.d || '')))}" style="--c:var(--sec)"><span class="stripe"></span><h3 class="jp" style="margin:0"><ruby>${D.ops[o][0]}<rt>${D.ops[o][1]}</rt></ruby></h3><div class="small">${D.ops[o][2]}</div><div class="meta">${nl} ligne(s) · ${nt} série(s)${c.km ? ' · ' + c.km + ' km' : ''}</div></a>`; }).join('')}</div>`);
+}
+function coDetail(op) {
+  const o = D.ops[op]; if (!o) return '<p>Compagnie introuvable.</p>';
+  const c = D.co[op] || {}, ls = D.lines.filter(l => l.op === op), ts = D.trains.filter(t => t.op === op);
+  const kind = KINDS.find(k => k[0] === coKind(op));
+  return T.frame('rosen', 'co', `<a class="back" href="#/rosen/co">← Compagnies</a>
+  <div class="title-jp"><ruby>${o[0]}<rt>${o[1]}</rt></ruby></div><div class="sub">${o[2]}${kind ? ' · ' + R(`{${kind[1]}|${kind[2]}|${kind[3]}}`) : ''}</div>
+  <div class="cols"><div>${c.d ? `<p>${R(c.d)}</p>` : ''}
+    ${ls.some(l => l.st.length > 1) ? miniMap(async el => { const { L, map } = await T.makeMap(el); const d = drawLines(L, map, ls, { weight: 5 }); map.fitBounds(L.featureGroup(d.map(x => x[1])).getBounds(), { padding: [20, 20] }); }, 'map') : ''}
+    <h3>Matériel roulant (${ts.length})</h3><div class="grid">${ts.map(t => trainCard(t)).join('') || '<p class="muted small">—</p>'}</div></div>
+  <div><div class="panel"><dl class="dl">${c.est ? `<dt>Création</dt><dd>${c.est}</dd>` : ''}${c.km ? `<dt>Réseau</dt><dd>${c.km} km</dd>` : ''}${c.gauge ? `<dt>Écartement</dt><dd>${c.gauge}</dd>` : ''}${c.elec ? `<dt>Électrification</dt><dd>${esc(c.elec)}</dd>` : ''}${c.hq ? `<dt>Siège</dt><dd class="jp">${c.hq}</dd>` : ''}</dl></div>
+    <div class="panel"><h3 style="margin-top:0">Lignes (${ls.length})</h3>${ls.map(l => `<div style="padding:4px 0;border-bottom:1px solid var(--line)"><a class="jp" href="#/rosen/line/${l.id}"><ruby>${l.n}<rt>${l.k}</rt></ruby></a> <span class="small muted">${l.fr} · ${l.km} km</span></div>`).join('') || '<p class="muted small">—</p>'}</div>
+    ${extLinks(o[0])}</div></div>`, o[2]);
 }
 
 /* ============================== 運用鉄 ============================== */
@@ -258,7 +289,7 @@ function unyoTrain(id) {
   <div class="kpi"><div><b>${ls.length}</b><small>lignes d’affectation</small></div><div><b>${Math.round(km)}</b><small>km de lignes</small></div><div><b>${t.v}</b><small>km/h max</small></div><div><b class="small">${esc(t.cars)}</b><small>voitures</small></div></div>
   ${t.depot ? `<p><b>Dépôt :</b> <span class="jp">${t.depot}</span></p>` : ''}
   <div class="cols" style="margin-top:12px"><div>${ls.length ? miniMap(async el => { const { L, map } = await T.makeMap(el); const d = drawLines(L, map, ls, { weight: 6 }); map.fitBounds(L.featureGroup(d.map(x => x[1])).getBounds(), { padding: [20, 20] }); }, 'map') : '<p class="muted">Lignes non couvertes par l’encyclopédie.</p>'}</div>
-  <div>${ls.map(l => `<div class="panel" style="--sec:${l.c}"><h3 style="margin:0" class="jp"><a href="#/rosen/line/${l.id}"><ruby>${l.n}<rt>${l.k}</rt></ruby></a></h3><div class="small muted">${l.fr} · ${l.st[0][0]} – ${l.st[l.st.length - 1][0]} · ${l.km} km</div>${l.services ? `<div class="small">${R(l.services)}</div>` : ''}</div>`).join('')}</div></div>
+  <div>${ls.map(l => `<div class="panel" style="--sec:${l.c}"><h3 style="margin:0" class="jp"><a href="#/rosen/line/${l.id}"><ruby>${l.n}<rt>${l.k}</rt></ruby></a></h3><div class="small muted">${l.fr} · ${ends(l)} · ${l.km} km</div>${l.services ? `<div class="small">${R(l.services)}</div>` : ''}</div>`).join('')}</div></div>
   <div class="panel"><h3 style="margin-top:0">À savoir</h3><p>${R(t.d)}</p><p class="small"><b>Conseil d’observation :</b> ${R(t.tip || '—')}</p></div>
   <p class="small"><a href="#/sharyo/train/${t.id}">Fiche technique et photos (車両鉄) →</a></p>`, t.n);
 }

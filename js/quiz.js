@@ -5,7 +5,7 @@ const D = T.data;
 
 /* ---------- Glossaire : collecte de tous les termes {kanji|kana|fr} par section ---------- */
 const srcBySec = {
-  sharyo: () => [D.trains, D.learn.sharyo], rosen: () => [D.lines, D.learn.rosen], unyo: () => [D.learn.unyo, D.ressha],
+  sharyo: () => [D.trains, D.learn.sharyo, D.yogo], rosen: () => [D.lines, D.learn.rosen, D.co], unyo: () => [D.learn.unyo, D.ressha],
   tori: () => [D.spots, D.photoTech, D.manners, D.learn.tori], nori: () => [D.views, D.kippu, D.windowTips, D.learn.nori],
   oto: () => [D.sounds, D.recGuide, D.learn.oto], jikoku: () => [D.jikoku, D.learn.jikoku], haisen: () => [D.haisen, D.iko, D.learn.haisen],
   ekiben: () => [D.ekiben, D.ekibenCulture, D.learn.ekiben],
@@ -74,6 +74,7 @@ const G = {
   rosen() {
     const out = [];
     L.forEach(l => {
+      if (l.st.length < 2) return;
       const a = l.st[0][0], b = l.st[l.st.length - 1][0];
       out.push(mc(`Quelle compagnie exploite la <b><ruby>${l.n}<rt>${l.k}</rt></ruby></b> ?`, opName(l.op), Object.values(D.ops).map(o => o[0]), `${l.fr} : ${opName(l.op)}.`, 1));
       if (!l.loop) out.push(mc(`Quelle ligne relie <b>${a}</b> et <b>${b}</b> (tracé principal) ?`, l.n, L.map(x => x.n), `${l.fr}.`, 2));

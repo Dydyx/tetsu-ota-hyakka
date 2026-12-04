@@ -5,7 +5,7 @@ T.data.sections = [
     tabs: [['zukan', '図鑑', 'Encyclopédie'], ['kigo', '形式', 'Décodeur de codes'], ['nenpyo', '年表', 'Chronologie'], ['learn', '上達', 'Progresser'], ['quiz', 'QCM', 'Quiz']] },
   { id: 'rosen', k: '路線鉄', r: 'ろせんてつ', ro: 'Rosen-tetsu', fr: 'Connaître les lignes', c: '#e8581c', code: 'RS',
     lead: 'La carte ferroviaire du Japon, ligne par ligne : tracé, gares, trains, conseils de voyage.',
-    tabs: [['map', '路線図', 'Carte interactive'], ['list', '路線', 'Toutes les lignes'], ['learn', '上達', 'Progresser'], ['quiz', 'QCM', 'Quiz']] },
+    tabs: [['map', '路線図', 'Carte interactive'], ['list', '路線', 'Toutes les lignes'], ['co', '会社', 'Compagnies'], ['learn', '上達', 'Progresser'], ['quiz', 'QCM', 'Quiz']] },
   { id: 'unyo', k: '運用鉄', r: 'うんようてつ', ro: 'Un\'yō-tetsu', fr: 'Affectations des trains', c: '#0b6fc2', code: 'UY',
     lead: 'Partir d’un train pour retrouver ses lignes, ses dépôts et ses services.',
     tabs: [['list', '車両→路線', 'Du train aux lignes'], ['basics', 'しくみ', 'Comprendre les 運用'], ['ressha', '列車番号', 'Décodeur de n° de train'], ['learn', '上達', 'Progresser'], ['quiz', 'QCM', 'Quiz']] },
@@ -91,7 +91,39 @@ T.data.cats = {
   sl: ['蒸気機関車', 'じょうききかんしゃ', 'Locomotives à vapeur'],
   kanko: ['観光列車', 'かんこうれっしゃ', 'Trains touristiques & croisières'],
   special: ['事業用・試験車', 'じぎょうよう・しけんしゃ', 'Trains d’inspection & d’essai'],
+  chikatetsu: ['地下鉄車両', 'ちかてつしゃりょう', 'Métro'],
+  romen: ['路面電車', 'ろめんでんしゃ', 'Tramways'],
+  shinkotsu: ['モノレール・新交通', 'モノレール・しんこうつう', 'Monorails & métros automatiques'],
+  cable: ['ケーブルカー', 'ケーブルカー', 'Funiculaires'],
+  kyakusha: ['客車', 'きゃくしゃ', 'Voitures tractées'],
+  kasha: ['貨車', 'かしゃ', 'Wagons de marchandises'],
 };
+/* Types de lignes */
+T.data.ltypes = [['sk', '新幹線', 'しんかんせん', 'Shinkansen'], ['jr', 'JR在来線', 'ジェイアールざいらいせん', 'Lignes classiques JR'], ['pv', '私鉄', 'してつ', 'Compagnies privées'], ['3s', '第三セクター', 'だいさんセクター', '3e secteur'], ['mt', '地下鉄', 'ちかてつ', 'Métro'],
+  ['tram', '路面電車', 'ろめんでんしゃ', 'Tramways'], ['mono', 'モノレール・新交通', 'モノレール・しんこうつう', 'Monorails & AGT'], ['cable', 'ケーブルカー', 'ケーブルカー', 'Funiculaires'], ['fret', '貨物線', 'かもつせん', 'Lignes de fret']];
+/* Fiches compagnies (date de création, réseau, etc.) : T.data.co[code] = { est, km, gauge, elec, d, kind } */
+T.data.co = {};
+/* Termes du glossaire hors fiches : chaînes {kanji|kana|traduction} */
+T.data.yogo = [];
+/* Ajout compact de données (fichiers js/data/z-*.js).
+   lignes : [id, nom, kana, fr, compagnie, type, km, écartement, électrification, ouverture, description, options]
+   trains : [id, nom, compagnie, catégorie, année, retrait, vitesse, composition, statut, 'lignes séparées par des espaces', description, options]
+   options : q (recherche photo), depot, nick, tip (trains) ; ride, services, c, loop, vmax, ends, wd (lignes) */
+(() => {
+  const ELEC = { no: 'non électrifiée', dc15: '1 500 V DC', dc6: '600 V DC', dc75: '750 V DC', dc3: '3 000 V DC', ac20: '20 kV AC', ac25: '25 kV AC', 'dc15/ac20': '1 500 V DC / 20 kV AC', ac600: '600 V triphasé', cable: 'câble (treuil électrique)' };
+  const PAL = ['#0a8f4a', '#e8581c', '#0b6fc2', '#d3262f', '#d99a00', '#7a3fb0', '#008b8b', '#8a5a2b', '#c2410c', '#2e7d32', '#b5179e', '#1d4ed8', '#9a3412', '#0f766e', '#be123c', '#4d7c0f'];
+  const col = op => { let h = 0; for (const c of op) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
+  T.add = ({ ops = {}, co = {}, lines = [], trains = [], yogo = [], patch = {} }) => {
+    Object.assign(T.data.ops, ops); Object.assign(T.data.co, co); T.data.yogo.push(...yogo);
+    for (const [id, p] of Object.entries(patch)) { const x = T.data.trains.find(t => t.id === id) || T.data.lines.find(l => l.id === id); if (x) { const { dAdd, ...rest } = p; Object.assign(x, rest); if (dAdd) x.d = (x.d || '') + ' ' + dAdd; } else console.warn('patch: id inconnu', id); }
+    for (const [id, n, k, fr, op, type, km, gauge, elec, open, d, o = {}] of lines)
+      T.data.lines.push({ id, n, k, fr, op, type, km, gauge, elec: ELEC[elec] || String(elec || '').replace(/^[a-z0-9/]+(?= )/, m => ELEC[m] || m), open, d, st: o.st || [], c: o.c || col(op), vmax: o.vmax, ride: o.ride || '', services: o.services, loop: o.loop, ends: o.ends, wd: o.wd, cut: o.cut });
+    for (const [id, n, op, cat, y, end, v, cars, st, ls, d, o = {}] of trains)
+      T.data.trains.push({ id, n, op, cat, y, end: end || null, v, cars: String(cars || '—'), st, lines: ls ? ls.split(' ') : [], d, q: o.q || ((T.data.ops[op] || [, , op])[2].replace(/ \(.*\)/, '') + ' ' + n.replace(/ .*/, '').replace(/系$/, ' series').replace(/[形型]$/, '')), depot: o.depot, nick: o.nick, tip: o.tip });
+  };
+})();
+/* Gares complètes (js/data/stations.js, généré par tools/build_stations.js depuis Wikidata) */
+T.addSt = map => { for (const l of T.data.lines) if (map[l.id] && l.st.length < 2) { l.st = map[l.id]; l.full = true; } };
 T.data.status = { s: ['現役', 'げんえき', 'En service', 'ok'], r: ['引退間近', 'いんたいまぢか', 'Rare / en retrait', 'warn'], x: ['引退', 'いんたい', 'Retiré', 'ko'] };
 
 /* Ressources japonaises et internationales utiles */
