@@ -39,14 +39,14 @@ const P = T.progress = {
 T.collectSilently = (type, id) => { if (!id || P.has(type, id)) return; P.toggle(type, id, 'oto', 2); };
 T.collectBtn = (type, id, sec, label, xp = 5) => {
   const on = P.has(type, id);
-  return `<button class="btn sm ${on ? 'on' : ''}" data-collect="${type}|${id}|${sec}|${xp}" aria-pressed="${on}">${on ? '✓ ' : '＋ '}${label}</button>`;
+  return `<button class="btn sm ${on ? 'on' : ''}" data-collect="${type}|${id}|${sec}|${xp}" aria-pressed="${on}"><span class="ck">${on ? '✓' : '＋'}</span> ${label}</button>`;
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-collect]'); if (!b) return;
   const [type, id, sec, xp] = b.dataset.collect.split('|');
   const on = P.toggle(type, id, sec, +xp);
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-  b.textContent = (on ? '✓ ' : '＋ ') + b.textContent.replace(/^[✓＋] /, '');
+  const ck = b.querySelector('.ck'); if (ck) ck.textContent = on ? '✓' : '＋';
   if (on) T.toast(`+${xp} XP · ${T.data.sections.find(s => s.id === sec).k}`);
 });
 

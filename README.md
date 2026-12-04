@@ -23,4 +23,6 @@ Chaque discipline a son QCM (questions rédigées + générées + vocabulaire + 
 Site statique sans dépendance de build : HTML/CSS/JS, Leaflet (chargé à la demande), service worker hors ligne. Progression stockée localement (export/import JSON).
 
 ## Sources et licences
-Textes rédigés à partir de sources publiques (sites des compagnies JR et privées, Wikipedia japonais, presse ferroviaire). Photos et sons : Wikimedia Commons, chargés à l'exécution avec auteur et licence. Cartes : 国土地理院 (GSI), © contributeurs OpenStreetMap, OpenRailwayMap (CC-BY-SA). Prix et horaires indicatifs.
+Textes rédigés à partir de sources publiques (sites des compagnies JR et privées, Wikipedia japonais, presse ferroviaire). Photos et sons : Wikimedia Commons, chargés à l'exécution avec auteur et licence. Cartes : 国土地理院 (GSI), © contributeurs OpenStreetMap, OpenRailwayMap (CC-BY-SA).
+
+Furigana : tous les kanji affichés reçoivent automatiquement leur lecture (`js/furi.js`) grâce à un dictionnaire généré (`js/data/furi.js`) par analyse morphologique UniDic (fugashi), corrigé par les lectures des données de l'app et les noms de lignes OpenStreetMap ; repli par kanji avec [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (EDRDG, CC BY-SA 4.0). Prix et horaires indicatifs.

@@ -161,6 +161,7 @@ T.makeMap = async (el, opts = {}) => {
   gsi.addTo(map); if (opts.orm !== false) orm.addTo(map);
   L.control.layers({ '地図 (GSI, en japonais)': gsi, 'OpenStreetMap': osm, '航空写真 (photo aérienne)': photo }, { '全鉄道網 (réseau ferré complet, OpenRailwayMap)': orm }, { collapsed: true }).addTo(map);
   setTimeout(() => map.invalidateSize(), 80);
+  el._map = map;
   return { L, map };
 };
 T.mapModal = async (lat, lng, title) => {

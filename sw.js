@@ -1,11 +1,11 @@
 /* Service worker — 鉄オタ百科 */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = 'tetsu-shell-' + VERSION;
 const IMG = 'tetsu-img';
 const TILE = 'tetsu-tile';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/util.js', 'js/data/meta.js', 'js/data/trains.js', 'js/data/lines.js', 'js/data/photo.js', 'js/data/nori.js',
+  'js/util.js', 'js/data/furi.js', 'js/furi.js', 'js/osm.js', 'js/data/meta.js', 'js/data/trains.js', 'js/data/lines.js', 'js/data/photo.js', 'js/data/nori.js',
   'js/data/sounds.js', 'js/data/jikoku.js', 'js/data/haisen.js', 'js/data/ekiben.js', 'js/data/learn.js',
   'js/quiz.js', 'js/views.js', 'js/views2.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
@@ -32,7 +32,7 @@ async function cacheFirst(req, name, max) {
 /* App : réseau d’abord (mises à jour rapides), cache si hors ligne */
 async function networkFirst(req) {
   const c = await caches.open(SHELL);
-  try { const res = await fetch(req); if (res.ok) c.put(req, res.clone()); return res; }
+  try { const res = await fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-cache' }); if (res.ok) c.put(req, res.clone()); return res; }
   catch (e) { return (await c.match(req, { ignoreSearch: true })) || (await c.match('index.html')); }
 }
 

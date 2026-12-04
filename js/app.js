@@ -65,6 +65,7 @@ window.addEventListener('hashchange', T.route);
 
 /* ---------- Démarrage ---------- */
 T.applySettings();
+T.furiStart();
 T.route();
 
 /* ---------- PWA : service worker ---------- */

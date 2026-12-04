@@ -190,16 +190,13 @@ V.rosen = (tab = 'map', id) => {
       drawn.forEach(([l, pl]) => pl.on('click', e => { L.DomEvent.stopPropagation(e); select(l, pl); }));
       const bindLineList = () => $$('[data-line]', info).forEach(a => a.onclick = ev => { ev.preventDefault(); const d = drawn.find(([l]) => l.id === a.dataset.line); select(d[0], d[1]); el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
       bindLineList();
-      /* Identification de n’importe quelle voie via OpenStreetMap (Overpass) */
+      /* Identification de n’importe quelle voie via OpenStreetMap (Overpass, avec API OSM en secours) */
       map.on('click', async e => {
         const { lat, lng } = e.latlng; if (map.getZoom() < 9) { L.popup().setLatLng(e.latlng).setContent('Zoomez davantage (niveau 9+) puis cliquez sur une voie pour l’identifier.').openOn(map); return; }
-        const pop = L.popup().setLatLng(e.latlng).setContent('Recherche des voies proches…').openOn(map);
-        try {
-          const q = `[out:json][timeout:15];way(around:250,${lat},${lng})[railway~"^(rail|subway|light_rail|narrow_gauge|monorail|abandoned|disused|preserved)$"];out tags 25;`;
-          const r = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q)); const j = await r.json();
-          const seen = new Map(); j.elements.forEach(w => { const t = w.tags; const key = (t.name || '') + (t.railway || ''); if (!seen.has(key)) seen.set(key, t); });
-          pop.setContent(seen.size ? [...seen.values()].slice(0, 6).map(t => `<div style="margin-bottom:6px"><b>${esc(t.name || '(sans nom)')}</b>${t['name:en'] ? ` — ${esc(t['name:en'])}` : ''}<br><span class="small">${esc(t.railway)}${t.operator ? ' · ' + esc(t.operator) : ''}${t.gauge ? ' · ' + esc(t.gauge) + ' mm' : ''}${t.electrified && t.electrified !== 'no' ? ' · ⚡' + esc(t.voltage || '') + 'V' : ''}${t.maxspeed ? ' · ' + esc(t.maxspeed) + ' km/h' : ''}${t.usage ? ' · ' + esc(t.usage) : ''}</span></div>`).join('') + '<div class="small muted">Données OpenStreetMap</div>' : 'Aucune voie ferrée à moins de 250 m.');
-        } catch (x) { pop.setContent('Service OpenStreetMap indisponible.'); }
+        const pop = L.popup({ maxWidth: 320 }).setLatLng(e.latlng).setContent('Recherche des voies proches…').openOn(map);
+        if (!navigator.onLine) { pop.setContent('Hors connexion : l’identification des voies nécessite Internet.'); return; }
+        try { pop.setContent(T.railHtml(await T.identifyRail(lat, lng))); }
+        catch (x) { pop.setContent('Les serveurs OpenStreetMap ne répondent pas pour le moment. Réessayez dans quelques secondes.'); }
       });
     } catch (e) { el.innerHTML = `<p style="padding:16px">${esc(e.message)}</p>`; }
   });
@@ -402,7 +399,7 @@ V.jikoku = (tab = 'read') => {
   <div class="panel"><h3 style="margin-top:0">Consulter les vrais horaires</h3><ul><li><a target="_blank" rel="noopener" href="https://www.jreast-timetable.jp/">JR東日本 時刻表 (par gare) ↗</a></li><li><a target="_blank" rel="noopener" href="https://www.jr-odekake.net/eki/">JRおでかけネット — horaires JR West ↗</a></li><li><a target="_blank" rel="noopener" href="https://transit.yahoo.co.jp/">Yahoo!乗換案内 ↗</a></li><li><a target="_blank" rel="noopener" href="https://www.jorudan.co.jp/">ジョルダン ↗</a></li><li><a target="_blank" rel="noopener" href="https://www.odpt.org/">ODPT — données ouvertes ↗</a></li></ul></div>`);
 };
 function diagram() {
-  const K = [0, 3, 7, 11, 16, 20, 25], names = ['始発駅', '中央', '川辺', '緑台', '港前', '山下', '終点'], siding = new Set([1, 4]), rStops = new Set([0, 1, 4, 6]);
+  const K = [0, 3, 7, 11, 16, 20, 25], names = ['始発駅', '中央', '川辺', '緑台', '港前', '山下', '終点'], kana = ['しはつえき', 'ちゅうおう', 'かわべ', 'みどりだい', 'みなとまえ', 'やました', 'しゅうてん'], siding = new Set([1, 4]), rStops = new Set([0, 1, 4, 6]);
   const vL = 55, dwell = 0.5, span = 120;
   const draw = () => {
     const H = +$('#dgH').value, N = +$('#dgN').value, O = +$('#dgO').value, vR = +$('#dgV').value;
@@ -432,7 +429,7 @@ function diagram() {
     const path = (o, c, w) => { let d = ''; for (let s = 0; s < K.length; s++) { d += (s ? 'L' : 'M') + X(o.arr[s]).toFixed(1) + ' ' + Y(K[s]).toFixed(1); d += 'L' + X(o.dep[s]).toFixed(1) + ' ' + Y(K[s]).toFixed(1); } return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`; };
     let svg = `<svg viewBox="0 0 ${W} ${Hh}" class="diagram" role="img" aria-label="Diagramme horaire">`;
     for (let m = 0; m <= span; m += 10) svg += `<line x1="${X(m)}" x2="${X(m)}" y1="${pt}" y2="${Hh - pb}" stroke="currentColor" opacity="${m % 60 ? .08 : .25}"/><text x="${X(m)}" y="${Hh - 8}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${6 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}</text>`;
-    K.forEach((k, i) => svg += `<line x1="${pl}" x2="${W - pr}" y1="${Y(k)}" y2="${Y(k)}" stroke="currentColor" opacity="${siding.has(i) ? .35 : .15}" ${siding.has(i) ? 'stroke-dasharray="4 3"' : ''}/><text x="${pl - 6}" y="${Y(k) + 4}" font-size="12" text-anchor="end" fill="currentColor" font-family="Noto Sans JP">${names[i]}</text>`);
+    K.forEach((k, i) => svg += `<line x1="${pl}" x2="${W - pr}" y1="${Y(k)}" y2="${Y(k)}" stroke="currentColor" opacity="${siding.has(i) ? .35 : .15}" ${siding.has(i) ? 'stroke-dasharray="4 3"' : ''}/><text x="${pl - 6}" y="${Y(k) + 4}" font-size="12" text-anchor="end" fill="currentColor" font-family="Noto Sans JP">${names[i]}</text><text x="${pl - 6}" y="${Y(k) - 9}" font-size="8" text-anchor="end" fill="currentColor" opacity=".7" font-family="Noto Sans JP">${kana[i]}</text>`);
     rapids.forEach(r => svg += path(r, '#e8581c', 2.4)); locals.forEach(l => svg += path(l, '#0b6fc2', 1.8));
     locals.forEach(l => l.wait.forEach(s => svg += `<circle cx="${X(l.dep[s])}" cy="${Y(K[s])}" r="4.5" fill="none" stroke="#1a8f4c" stroke-width="2"/>`));
     marks.forEach(([t, k]) => svg += `<text x="${X(t)}" y="${Y(k) + 5}" font-size="16" font-weight="900" fill="#c8312b" text-anchor="middle">✕</text>`);
