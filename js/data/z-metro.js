@@ -41,9 +41,9 @@ T.add({
     ['toei-shinjuku', '都営地下鉄新宿線', 'とえいちかてつしんじゅくせん', 'Ligne Toei Shinjuku', 'TOEI', 'mt', 23.5, 1372, 'dc15', 1978, 'Shinjuku–Moto-Yawata (1978-1989), à 1 372 mm comme Keiō ; elle franchit l’Arakawa à l’air libre.'],
     ['toei-oedo', '都営地下鉄大江戸線', 'とえいちかてつおおえどせん', 'Ligne Toei Ōedo', 'TOEI', 'mt', 40.7, 1435, 'dc15', 1991, 'Hikarigaoka–Tochōmae (1991-2000), en forme de « 6 » ; métro à petit gabarit et moteur linéaire, le plus profond de Tokyo.'],
     /* Sapporo */
-    ['sap-namboku', '札幌市営地下鉄南北線', 'さっぽろしえいちかてつなんぼくせん', 'Métro de Sapporo, ligne Namboku', 'SAP', 'mt', 14.3, '—', '750 V DC (3e rail)', 1971, 'Asabu–Makomanai (1971-1978), ouverte pour les JO d’hiver de 1972 ; la section aérienne Hiragishi–Makomanai est couverte d’un abri contre la neige.'],
-    ['sap-tozai', '札幌市営地下鉄東西線', 'さっぽろしえいちかてつとうざいせん', 'Métro de Sapporo, ligne Tōzai', 'SAP', 'mt', 20.1, '—', '750 V DC', 1976, 'Miyanosawa–Shin-Sapporo (1976-1999).'],
-    ['sap-toho', '札幌市営地下鉄東豊線', 'さっぽろしえいちかてつとうほうせん', 'Métro de Sapporo, ligne Tōhō', 'SAP', 'mt', 13.6, '—', '750 V DC', 1988, 'Sakaemachi–Fukuzumi (1988-1994), desserte du Sapporo Dome.'],
+    ['sap-namboku', '札幌市営地下鉄南北線', 'さっぽろしえいちかてつなんぼくせん', 'Métro de Sapporo, ligne Namboku', 'SAP', 'mt', 14.3, null, '750 V DC (3e rail)', 1971, 'Asabu–Makomanai (1971-1978), ouverte pour les JO d’hiver de 1972 ; la section aérienne Hiragishi–Makomanai est couverte d’un abri contre la neige.'],
+    ['sap-tozai', '札幌市営地下鉄東西線', 'さっぽろしえいちかてつとうざいせん', 'Métro de Sapporo, ligne Tōzai', 'SAP', 'mt', 20.1, null, '750 V DC', 1976, 'Miyanosawa–Shin-Sapporo (1976-1999).'],
+    ['sap-toho', '札幌市営地下鉄東豊線', 'さっぽろしえいちかてつとうほうせん', 'Métro de Sapporo, ligne Tōhō', 'SAP', 'mt', 13.6, null, '750 V DC', 1988, 'Sakaemachi–Fukuzumi (1988-1994), desserte du Sapporo Dome.'],
     /* Sendai */
     ['sen-namboku', '仙台市地下鉄南北線', 'せんだいしちかてつなんぼくせん', 'Métro de Sendai, ligne Namboku', 'SEN', 'mt', 14.8, 1067, 'dc15', 1987, 'Izumi-Chūō–Tomizawa (1987-1992).'],
     ['sen-tozai', '仙台市地下鉄東西線', 'せんだいしちかてつとうざいせん', 'Métro de Sendai, ligne Tōzai', 'SEN', 'mt', 13.9, 1435, 'dc15', 2015, 'Yagiyama-Zoological-Park–Arai (décembre 2015), métro à moteur linéaire.'],
