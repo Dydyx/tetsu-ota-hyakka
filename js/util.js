@@ -86,19 +86,29 @@ function toPhoto(p) {
   return {
     title: p.title, page: ii.descriptionurl, thumb: ii.thumburl || ii.url, big: (ii.responsiveUrls && ii.responsiveUrls['2']) || ii.thumburl || ii.url,
     desc: T.stripHtml(g('ImageDescription')) || p.title.replace(/^File:/, '').replace(/\.\w+$/, ''),
-    date: T.stripHtml(g('DateTimeOriginal')).slice(0, 16), artist: T.stripHtml(g('Artist')).slice(0, 60), lic: g('LicenseShortName'),
+    date: T.stripHtml(g('DateTimeOriginal')).slice(0, 16), artist: T.stripHtml(g('Artist')), lic: g('LicenseShortName'),
     lat: parseFloat(g('GPSLatitude')) || null, lng: parseFloat(g('GPSLongitude')) || null, idx: p.index || 0,
   };
 }
 T.photos = async (query, n = 6) => {
-  const j = await apiGet({ action: 'query', generator: 'search', gsrsearch: query + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: n, prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: 640, iiextmetadatafilter: META });
-  return Object.values((j.query || {}).pages || {}).map(toPhoto).filter(Boolean).sort((a, b) => a.idx - b.idx);
+  const j = await apiGet({ action: 'query', generator: 'search', gsrsearch: query + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: Math.min(24, n * 3), prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: 640, iiextmetadatafilter: META });
+  let list = Object.values((j.query || {}).pages || {}).map(toPhoto).filter(Boolean).sort((a, b) => a.idx - b.idx);
+  /* doublons (séries de photos à légende identique) */
+  const seen = new Set(); list = list.filter(p => { const k = p.desc.toLowerCase().slice(0, 80); if (seen.has(k)) return false; seen.add(k); return true; });
+  /* pertinence : le numéro de série demandé (0, E5, N700S, 923…) doit apparaître dans le titre ou la légende */
+  const tok = (query.match(/(?:^|\s)([A-Za-z]{0,4}\d+[A-Za-z]?)(?=\s|$)/) || [])[1];
+  if (tok) {
+    const re = new RegExp('(^|[^A-Za-z0-9])' + tok.replace(/[^A-Za-z0-9]/g, '') + '([^A-Za-z0-9]|$)', 'i');
+    const ok = list.filter(p => re.test(p.title.replace(/^File:/, '').replace(/[_-]/g, ' ') + ' ' + p.desc));
+    list = ok.length >= 2 ? ok : ok.concat(list.filter(p => !ok.includes(p)));
+  }
+  return T.localize(list.slice(0, n));
 };
 function toSound(p) {
   const v = (p.videoinfo || [])[0]; if (!v) return null;
   const mp3 = (v.derivatives || []).find(d => /mpeg/.test(d.type));
   const m = v.extmetadata || {};
-  return { title: p.title.replace(/^File:/, ''), page: v.descriptionurl, src: mp3 ? mp3.src : v.url, desc: T.stripHtml((m.ImageDescription || {}).value || ''), artist: T.stripHtml((m.Artist || {}).value || '').slice(0, 60), lic: (m.LicenseShortName || {}).value || '', missing: false };
+  return { title: p.title.replace(/^File:/, ''), page: v.descriptionurl, src: mp3 ? mp3.src : v.url, desc: T.stripHtml((m.ImageDescription || {}).value || ''), artist: T.stripHtml((m.Artist || {}).value || ''), lic: (m.LicenseShortName || {}).value || '', missing: false };
 }
 T.soundFiles = async titles => {
   if (!titles.length) return [];
@@ -108,6 +118,64 @@ T.soundFiles = async titles => {
 T.soundSearch = async (q, n = 6) => {
   const j = await apiGet({ action: 'query', generator: 'search', gsrsearch: q + ' filetype:audio', gsrnamespace: 6, gsrlimit: n, prop: 'videoinfo', viprop: 'url|derivatives|extmetadata' });
   return Object.values((j.query || {}).pages || {}).sort((a, b) => a.index - b.index).map(toSound).filter(Boolean);
+};
+
+
+/* ---------- Traduction automatique en français (textes Commons / OSM) ---------- */
+const trMem = new Map(); let trActive = 0; const trWait = [];
+const trSlot = () => trActive < 4 ? (trActive++, Promise.resolve()) : new Promise(r => trWait.push(r)).then(() => { trActive++; });
+const trFree = () => { trActive--; const n = trWait.shift(); n && n(); };
+const isJa = t => /[\u3040-\u30ff]/.test(t) || (/[\u4e00-\u9fff]/.test(t) && !/[a-z]{3}/i.test(t));
+async function trFetch(text) {
+  try {
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=fr&dt=t&q=' + encodeURIComponent(text));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    return { fr: (j[0] || []).map(x => x && x[0]).join('').trim(), lang: j[2] || (isJa(text) ? 'ja' : 'en') };
+  } catch (e) { /* secours : MyMemory */
+    const lang = isJa(text) ? 'ja' : 'en';
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=' + lang + '|fr&q=' + encodeURIComponent(text.slice(0, 480)));
+    const j = await r.json(); const fr = j && j.responseData && j.responseData.translatedText;
+    if (!fr || j.responseStatus != 200) throw new Error('traduction indisponible');
+    return { fr, lang };
+  }
+}
+/* Renvoie { fr, lang } ; en cas d’échec, le texte d’origine */
+T.translate = async raw => {
+  const text = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+  if (!text || !/[a-z\u3040-\u9fff]/i.test(text)) return { fr: text, lang: 'fr' };
+  if (trMem.has(text)) return trMem.get(text);
+  const key = 'https://tetsu.local/tr?q=' + encodeURIComponent(text);
+  let cache = null;
+  try { cache = await caches.open('tetsu-api-v1'); const hit = await cache.match(key); if (hit) { const v = await hit.json(); trMem.set(text, v); return v; } } catch (e) { }
+  await trSlot();
+  try {
+    const v = await trFetch(text); trMem.set(text, v);
+    try { cache && await cache.put(key, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })); } catch (e) { }
+    return v;
+  } catch (e) { return { fr: text, lang: '', failed: true }; }
+  finally { trFree(); }
+};
+/* Crédits et licences : formules anglaises courantes de Commons */
+T.credit = a => String(a || '').replace(/\s+/g, ' ').trim()
+  .replace(/^The original uploader was (.+?) at (\w+) Wikipedia\.?.*$/i, (m, u, l) => `${u} (mis en ligne sur Wikipedia ${({ Japanese: 'japonais', English: 'anglais', French: 'français', German: 'allemand', Chinese: 'chinois' })[l] || l})`)
+  .replace(/^Own work.*$/i, 'œuvre personnelle').replace(/^Unknown author.*$/i, 'auteur inconnu').replace(/^Unknown$/i, 'inconnu')
+  .replace(/^(?:Photo(?:graph)? )?by /i, '').replace(/\bderivative work:?/i, 'œuvre dérivée :').slice(0, 70);
+T.licence = l => String(l || '').replace(/^Public domain$/i, 'Domaine public').replace(/^Attribution$/i, 'Attribution (citer l’auteur)');
+/* Localise une liste de médias : desc (et titre des sons) en français, original japonais conservé */
+const withTimeout = (p, ms, fb) => Promise.race([p, new Promise(r => setTimeout(() => r(fb), ms))]);
+T.localize = async (list, fields = ['desc']) => {
+  await withTimeout(Promise.all(list.map(async m => {
+    m.artist = T.credit(m.artist); m.lic = T.licence(m.lic);
+    if (/(and|the|thanks|for|from|with|courtesy|of|uploaded|work|photo)/i.test(m.artist)) { const v = await T.translate(m.artist); if (!v.failed) m.artist = v.fr.slice(0, 90); }
+    for (const f of fields) {
+      if (!m[f]) continue;
+      const v = await T.translate(m[f]);
+      if (v.lang === 'ja' && f === 'desc') m.ja = m[f];
+      if (!v.failed) m[f] = v.fr;
+    }
+  })), 6000, null);
+  return list;
 };
 
 /* Galerie : insère des photos Commons dans un élément */
@@ -120,7 +188,7 @@ T.gallery = async (el, query, n = 6, opts = {}) => {
     if (!ph.length) { el.innerHTML = `<p class="muted small">Aucune photo trouvée automatiquement. <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(query)}&title=Special:MediaSearch&type=image">Chercher sur Wikimedia Commons ↗</a></p>`; return; }
     T._ph = T._ph || {}; const key = 'g' + Math.random().toString(36).slice(2, 8); T._ph[key] = ph;
     el.innerHTML = `<div class="gallery">${ph.map((p, i) => `<figure class="ph"><button data-ph="${key}:${i}" aria-label="Agrandir"><img loading="lazy" src="${esc(p.thumb)}" alt="${esc(p.desc)}"></button>
-      <figcaption><div class="d">${esc(p.desc)}</div>
+      <figcaption><div class="d">${esc(p.desc)}</div>${p.ja ? `<div class="ja">${esc(p.ja)}</div>` : ''}
       ${p.lat ? `<div class="loc">📍 <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(p.desc.slice(0, 80))}">Lieu de prise de vue</a> <span class="muted">(${p.lat.toFixed(3)}, ${p.lng.toFixed(3)})</span></div>` : '<div class="muted">📍 Lieu : voir description</div>'}
       ${p.date ? `<div>🕒 ${esc(p.date)}</div>` : ''}<div>© ${esc(p.artist || 'auteur inconnu')} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Commons</a></div></figcaption></figure>`).join('')}</div>
       <p class="muted small">Photos libres issues de <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(query)}&title=Special:MediaSearch&type=image">Wikimedia Commons</a> (recherche « ${esc(query)} »). Le lieu provient des coordonnées GPS de la photo quand elles existent.</p>`;
@@ -137,9 +205,11 @@ T.soundList = async (el, files = [], q = '') => {
   try {
     let list = await T.soundFiles(files);
     if (list.length < 2 && q) { const more = await T.soundSearch(q, 4); list = list.concat(more.filter(m => !list.some(l => l.title === m.title))); }
+    list = list.map(x => ({ ...x, name: x.title.replace(/\.\w+$/, '').replace(/_/g, ' ') }));
+    await T.localize(list, ['desc', 'name']);
     if (!list.length) { el.innerHTML = '<p class="muted small">Pas d’extrait libre disponible sur Commons pour ce son : écoutez-le via le lien YouTube.</p>'; return; }
-    el.innerHTML = list.slice(0, 5).map(s => `<div class="snd card"><div class="small"><b>${esc(s.title.replace(/\.\w+$/, ''))}</b></div>
-      ${s.desc ? `<div class="small muted">${esc(s.desc.slice(0, 200))}</div>` : ''}
+    el.innerHTML = list.slice(0, 5).map(s => `<div class="snd card"><div class="small"><b>${esc(s.name)}</b></div>
+      ${s.desc ? `<div class="small muted">${esc(s.desc.slice(0, 220))}</div>` : ''}${s.ja ? `<div class="small muted jp">${esc(s.ja.slice(0, 160))}</div>` : ''}
       <audio controls preload="none" src="${esc(s.src)}"></audio>
       <div class="small muted">© ${esc(s.artist || 'auteur inconnu')} · ${esc(s.lic)} · <a href="${esc(s.page)}" target="_blank" rel="noopener">Commons</a></div></div>`).join('');
     $$('audio', el).forEach(a => a.addEventListener('play', () => { T.collectSilently('oto-heard', el.dataset.sid); }));
@@ -179,7 +249,7 @@ document.addEventListener('click', e => {
   const m = $('#modal');
   if (e.target === m || e.target.closest('.modal .close')) { T.closeModal(); return; }
   const ph = e.target.closest('[data-ph]');
-  if (ph) { const [k, i] = ph.dataset.ph.split(':'); const p = T._ph[k][+i]; T.modal(`<img src="${esc(p.big)}" alt="${esc(p.desc)}"><p>${esc(p.desc)}</p><p class="small muted">${p.date ? '🕒 ' + esc(p.date) + ' · ' : ''}© ${esc(p.artist)} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Voir sur Commons</a>${p.lat ? ` · <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(p.desc.slice(0, 80))}">📍 Lieu de prise de vue</a>` : ''}</p>`); return; }
+  if (ph) { const [k, i] = ph.dataset.ph.split(':'); const p = T._ph[k][+i]; T.modal(`<img src="${esc(p.big)}" alt="${esc(p.desc)}"><p>${esc(p.desc)}</p>${p.ja ? `<p class="small muted">Texte d’origine : <span class="jp">${esc(p.ja)}</span></p>` : ''}<p class="small muted">${p.date ? '🕒 ' + esc(p.date) + ' · ' : ''}© ${esc(p.artist)} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Voir sur Commons</a>${p.lat ? ` · <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(p.desc.slice(0, 80))}">📍 Lieu de prise de vue</a>` : ''}</p>`); return; }
   const g = e.target.closest('[data-geo]');
   if (g) { e.preventDefault(); const [a, b] = g.dataset.geo.split(',').map(Number); T.mapModal(a, b, g.dataset.t); }
 });

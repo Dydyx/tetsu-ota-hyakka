@@ -54,6 +54,15 @@ T.identifyRail = (lat, lng) => {
 const TYPES = { rail: 'voie ferrée', subway: 'métro', light_rail: 'métro léger', narrow_gauge: 'voie étroite', monorail: 'monorail', tram: 'tramway', funicular: 'funiculaire', abandoned: 'voie abandonnée (廃線)', disused: 'voie désaffectée', preserved: 'voie préservée', construction: 'en construction' };
 const USAGE = { main: 'ligne principale', branch: 'ligne secondaire', industrial: 'voie industrielle', tourism: 'ligne touristique', military: 'militaire', freight: 'fret' };
 const ROUTES = { train: 'service ferroviaire', subway: 'métro', light_rail: 'métro léger', monorail: 'monorail', tram: 'tramway', railway: 'ligne', funicular: 'funiculaire' };
+/* Nom anglais OSM → français (« Keihin-Tohoku Line » → « ligne Keihin-Tohoku ») */
+const frName = t => {
+  const en = t['name:fr'] || t['name:en'] || ''; if (!en || t['name:fr']) return en;
+  const f = en.replace(/^(.+) Main Line$/, 'ligne principale $1').replace(/^(.+) Loop Line$/, 'ligne circulaire $1').replace(/^(.+) Branch Line$/, 'embranchement $1')
+    .replace(/^(.+) Rapid Line$/, 'ligne rapide $1').replace(/^(.+) Line$/, 'ligne $1').replace(/^(.+) Electric Railway$/, 'chemin de fer électrique $1').replace(/^(.+) Railway$/, 'chemin de fer $1').replace(/^(.+) Subway$/, 'métro $1')
+    .replace(/^(.+) Monorail$/, 'monorail $1').replace(/^(.+) Tramway$/, 'tramway $1').replace(/^(.+) Railroad$/, 'chemin de fer $1')
+    .replace(/ Shinkansen$/, ' Shinkansen');
+  return /\b(Line|Railway|Station|Express|Rapid|Limited|Local|Main|Branch|Freight|Yard|Electric|Company)\b/.test(f) ? '' : f;
+};
 const nm = t => T.rubyWith(t.name || t['name:ja'] || '', t['name:ja-Hira'] || t['name:ja_kana'] || t['name:ja-Hrkt'] || '') || '(sans nom)';
 
 T.railHtml = ({ ways, rels }) => {
@@ -61,7 +70,7 @@ T.railHtml = ({ ways, rels }) => {
   const Rl = new Map(); rels.filter(t => ROUTE.test(t.route || '')).forEach(t => { const k = t.name || t.ref; if (k && !Rl.has(k)) Rl.set(k, t); });
   if ([...W.values()].some(t => t.name)) for (const [k, t] of W) if (!t.name) W.delete(k);
   if (!W.size && !Rl.size) return 'Aucune voie ferrée à moins de 80 m. Cliquez plus près d’une voie.';
-  const way = t => `<div style="margin-bottom:6px"><b class="jp">${nm(t)}</b>${t['name:en'] ? ` — ${T.esc(t['name:en'])}` : ''}<br><span class="small">${TYPES[t.railway] || T.esc(t.railway)}${t.usage ? ' · ' + (USAGE[t.usage] || T.esc(t.usage)) : ''}${t.operator ? ' · ' + T.esc(t.operator) : ''}${t.gauge ? ' · écartement ' + T.esc(t.gauge) + ' mm' : ''}${t.electrified && t.electrified !== 'no' ? ' · ⚡ ' + T.esc(t.voltage || '') + ' V' : t.electrified === 'no' ? ' · non électrifiée' : ''}${t.maxspeed ? ' · ' + T.esc(t.maxspeed) + ' km/h' : ''}</span></div>`;
+  const way = t => `<div style="margin-bottom:6px"><b class="jp">${nm(t)}</b>${frName(t) ? ` — ${T.esc(frName(t))}` : ''}<br><span class="small">${TYPES[t.railway] || T.esc(t.railway)}${t.usage ? ' · ' + (USAGE[t.usage] || T.esc(t.usage)) : ''}${t.operator ? ' · ' + T.esc(t.operator) : ''}${t.gauge ? ' · écartement ' + T.esc(t.gauge) + ' mm' : ''}${t.electrified && t.electrified !== 'no' ? ' · ⚡ ' + T.esc(t.voltage || '') + ' V' : t.electrified === 'no' ? ' · non électrifiée' : ''}${t.maxspeed ? ' · ' + T.esc(t.maxspeed) + ' km/h' : ''}</span></div>`;
   const rel = t => `<li><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${/^#?[0-9a-f]{3,6}$/i.test(t.colour || '') ? (t.colour[0] === '#' ? t.colour : '#' + t.colour) : '#8a8f9c'}"></span> <span class="jp">${nm(t)}</span> <span class="small muted">${ROUTES[t.route] || ''}${t.operator ? ' · ' + T.esc(t.operator) : ''}</span></li>`;
   return `${[...W.values()].slice(0, 5).map(way).join('')}${Rl.size ? `<div class="small"><b>Services qui passent ici :</b></div><ul class="small" style="margin:4px 0 6px;padding-left:16px;max-height:160px;overflow:auto">${[...Rl.values()].slice(0, 15).map(rel).join('')}</ul>` : ''}<div class="small muted">Données © contributeurs OpenStreetMap (ODbL)</div>`;
 };
