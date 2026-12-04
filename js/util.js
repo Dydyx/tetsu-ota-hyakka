@@ -20,6 +20,13 @@ T.R = s => {
 };
 /* Texte brut (sans furigana) — pour recherche et QCM */
 T.plain = s => String(s ?? '').replace(T.TERM_RE, (m, k, r, f) => k + (f ? ` (${f})` : '')).replace(/\[\[(\w+):([\w-]+)(?:\|([^\]]+))?\]\]/g, (m, t, id, l) => l || id);
+/* Extrait en phrases entières : on s’arrête entre deux phrases, jamais au milieu d’une phrase */
+T.excerpt = (s, max) => {
+  s = String(s ?? '').replace(/\s+/g, ' ').trim(); if (s.length <= max) return s;
+  const parts = s.match(/.+?(?:[.!?](?:\s?[»”)\]]|["'])*(?=\s|$)|[。！？]|$)\s*/g) || [s]; let out = '';
+  for (const p of parts) { if (out && (out + p).trim().length > max) break; out += p; }
+  return out.trim();
+};
 T.kOnly = s => String(s ?? '').replace(T.TERM_RE, (m, k) => k);
 
 /* Noms de séries : furigana automatique sur 系 / 形 */
@@ -134,7 +141,7 @@ async function trFetch(text) {
     return { fr: (j[0] || []).map(x => x && x[0]).join('').trim(), lang: j[2] || (isJa(text) ? 'ja' : 'en') };
   } catch (e) { /* secours : MyMemory */
     const lang = isJa(text) ? 'ja' : 'en';
-    const r = await fetch('https://api.mymemory.translated.net/get?langpair=' + lang + '|fr&q=' + encodeURIComponent(text.slice(0, 480)));
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=' + lang + '|fr&q=' + encodeURIComponent(T.excerpt(text, 480)));
     const j = await r.json(); const fr = j && j.responseData && j.responseData.translatedText;
     if (!fr || j.responseStatus != 200) throw new Error('traduction indisponible');
     return { fr, lang };
@@ -142,7 +149,7 @@ async function trFetch(text) {
 }
 /* Renvoie { fr, lang } ; en cas d’échec, le texte d’origine */
 T.translate = async raw => {
-  const text = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+  const text = T.excerpt(raw, 1200);
   if (!text || !/[a-z\u3040-\u9fff]/i.test(text)) return { fr: text, lang: 'fr' };
   if (trMem.has(text)) return trMem.get(text);
   const key = 'https://tetsu.local/tr?q=' + encodeURIComponent(text);
@@ -160,14 +167,14 @@ T.translate = async raw => {
 T.credit = a => String(a || '').replace(/\s+/g, ' ').trim()
   .replace(/^The original uploader was (.+?) at (\w+) Wikipedia\.?.*$/i, (m, u, l) => `${u} (mis en ligne sur Wikipedia ${({ Japanese: 'japonais', English: 'anglais', French: 'français', German: 'allemand', Chinese: 'chinois' })[l] || l})`)
   .replace(/^Own work.*$/i, 'œuvre personnelle').replace(/^Unknown author.*$/i, 'auteur inconnu').replace(/^Unknown$/i, 'inconnu')
-  .replace(/^(?:Photo(?:graph)? )?by /i, '').replace(/\bderivative work:?/i, 'œuvre dérivée :').slice(0, 70);
+  .replace(/^(?:Photo(?:graph)? )?by /i, '').replace(/\bderivative work:?/i, 'œuvre dérivée :');
 T.licence = l => String(l || '').replace(/^Public domain$/i, 'Domaine public').replace(/^Attribution$/i, 'Attribution (citer l’auteur)');
 /* Localise une liste de médias : desc (et titre des sons) en français, original japonais conservé */
 const withTimeout = (p, ms, fb) => Promise.race([p, new Promise(r => setTimeout(() => r(fb), ms))]);
 T.localize = async (list, fields = ['desc']) => {
   await withTimeout(Promise.all(list.map(async m => {
     m.artist = T.credit(m.artist); m.lic = T.licence(m.lic);
-    if (/(and|the|thanks|for|from|with|courtesy|of|uploaded|work|photo)/i.test(m.artist)) { const v = await T.translate(m.artist); if (!v.failed) m.artist = v.fr.slice(0, 90); }
+    if (/(and|the|thanks|for|from|with|courtesy|of|uploaded|work|photo)/i.test(m.artist)) { const v = await T.translate(m.artist); if (!v.failed) m.artist = v.fr; }
     for (const f of fields) {
       if (!m[f]) continue;
       const v = await T.translate(m[f]);
@@ -188,8 +195,8 @@ T.gallery = async (el, query, n = 6, opts = {}) => {
     if (!ph.length) { el.innerHTML = `<p class="muted small">Aucune photo trouvée automatiquement. <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(query)}&title=Special:MediaSearch&type=image">Chercher sur Wikimedia Commons ↗</a></p>`; return; }
     T._ph = T._ph || {}; const key = 'g' + Math.random().toString(36).slice(2, 8); T._ph[key] = ph;
     el.innerHTML = `<div class="gallery">${ph.map((p, i) => `<figure class="ph"><button data-ph="${key}:${i}" aria-label="Agrandir"><img loading="lazy" src="${esc(p.thumb)}" alt="${esc(p.desc)}"></button>
-      <figcaption><div class="d">${esc(p.desc)}</div>${p.ja ? `<div class="ja">${esc(p.ja)}</div>` : ''}
-      ${p.lat ? `<div class="loc">📍 <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(p.desc.slice(0, 80))}">Lieu de prise de vue</a> <span class="muted">(${p.lat.toFixed(3)}, ${p.lng.toFixed(3)})</span></div>` : '<div class="muted">📍 Lieu : voir description</div>'}
+      <figcaption><div class="d">${esc(T.excerpt(p.desc, 220))}</div>${p.ja ? `<div class="ja">${esc(T.excerpt(p.ja, 120))}</div>` : ''}
+      ${p.lat ? `<div class="loc">📍 <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(T.excerpt(p.desc, 120))}">Lieu de prise de vue</a> <span class="muted">(${p.lat.toFixed(3)}, ${p.lng.toFixed(3)})</span></div>` : '<div class="muted">📍 Lieu : voir description</div>'}
       ${p.date ? `<div>🕒 ${esc(p.date)}</div>` : ''}<div>© ${esc(p.artist || 'auteur inconnu')} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Commons</a></div></figcaption></figure>`).join('')}</div>
       <p class="muted small">Photos libres issues de <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(query)}&title=Special:MediaSearch&type=image">Wikimedia Commons</a> (recherche « ${esc(query)} »). Le lieu provient des coordonnées GPS de la photo quand elles existent.</p>`;
   } catch (e) {
@@ -209,7 +216,7 @@ T.soundList = async (el, files = [], q = '') => {
     await T.localize(list, ['desc', 'name']);
     if (!list.length) { el.innerHTML = '<p class="muted small">Pas d’extrait libre disponible sur Commons pour ce son : écoutez-le via le lien YouTube.</p>'; return; }
     el.innerHTML = list.slice(0, 5).map(s => `<div class="snd card"><div class="small"><b>${esc(s.name)}</b></div>
-      ${s.desc ? `<div class="small muted">${esc(s.desc.slice(0, 220))}</div>` : ''}${s.ja ? `<div class="small muted jp">${esc(s.ja.slice(0, 160))}</div>` : ''}
+      ${s.desc ? `<div class="small muted">${esc(T.excerpt(s.desc, 260))}</div>` : ''}${s.ja ? `<div class="small muted jp">${esc(T.excerpt(s.ja, 200))}</div>` : ''}
       <audio controls preload="none" src="${esc(s.src)}"></audio>
       <div class="small muted">© ${esc(s.artist || 'auteur inconnu')} · ${esc(s.lic)} · <a href="${esc(s.page)}" target="_blank" rel="noopener">Commons</a></div></div>`).join('');
     $$('audio', el).forEach(a => a.addEventListener('play', () => { T.collectSilently('oto-heard', el.dataset.sid); }));
@@ -249,7 +256,7 @@ document.addEventListener('click', e => {
   const m = $('#modal');
   if (e.target === m || e.target.closest('.modal .close')) { T.closeModal(); return; }
   const ph = e.target.closest('[data-ph]');
-  if (ph) { const [k, i] = ph.dataset.ph.split(':'); const p = T._ph[k][+i]; T.modal(`<img src="${esc(p.big)}" alt="${esc(p.desc)}"><p>${esc(p.desc)}</p>${p.ja ? `<p class="small muted">Texte d’origine : <span class="jp">${esc(p.ja)}</span></p>` : ''}<p class="small muted">${p.date ? '🕒 ' + esc(p.date) + ' · ' : ''}© ${esc(p.artist)} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Voir sur Commons</a>${p.lat ? ` · <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(p.desc.slice(0, 80))}">📍 Lieu de prise de vue</a>` : ''}</p>`); return; }
+  if (ph) { const [k, i] = ph.dataset.ph.split(':'); const p = T._ph[k][+i]; T.modal(`<img src="${esc(p.big)}" alt="${esc(p.desc)}"><p>${esc(p.desc)}</p>${p.ja ? `<p class="small muted">Texte d’origine : <span class="jp">${esc(p.ja)}</span></p>` : ''}<p class="small muted">${p.date ? '🕒 ' + esc(p.date) + ' · ' : ''}© ${esc(p.artist)} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Voir sur Commons</a>${p.lat ? ` · <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(T.excerpt(p.desc, 120))}">📍 Lieu de prise de vue</a>` : ''}</p>`); return; }
   const g = e.target.closest('[data-geo]');
   if (g) { e.preventDefault(); const [a, b] = g.dataset.geo.split(',').map(Number); T.mapModal(a, b, g.dataset.t); }
 });

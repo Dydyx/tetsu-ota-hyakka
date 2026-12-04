@@ -63,11 +63,11 @@ const G = {
   sharyo() {
     const out = [];
     TR.forEach(t => {
-      out.push(mc(`Quelle compagnie exploite (ou a exploité) le <b>${T.tname(t.n)}</b> ?`, opName(t.op), Object.values(D.ops).map(o => o[0]), T.plain(t.d).slice(0, 160) + '…', 1));
+      out.push(mc(`Quelle compagnie exploite (ou a exploité) le <b>${T.tname(t.n)}</b> ?`, opName(t.op), Object.values(D.ops).map(o => o[0]), t.d, 1));
       if (t.y) out.push(mc(`En quelle année le <b>${T.tname(t.n)}</b> a-t-il été mis en service ?`, String(t.y), [t.y - 9, t.y - 4, t.y + 5, t.y + 11, t.y - 15].map(String), `${t.n} : ${t.y}.`, 3));
       if (t.v && t.v > 30) out.push(mc(`Quelle est la vitesse maximale en service du <b>${T.tname(t.n)}</b> ?`, t.v + ' km/h', [...new Set(TR.map(x => x.v + ' km/h'))], `${t.n} : ${t.v} km/h.`, 3));
       out.push(mc(`À quelle catégorie appartient le <b>${T.tname(t.n)}</b> ?`, D.cats[t.cat][0], Object.values(D.cats).map(c => c[0]), `${t.n} : ${D.cats[t.cat][2]}.`, 1));
-      if (t.nick) out.push(mc(`Quel train porte le surnom ${T.R(t.nick)} ?`, t.n, TR.filter(x => x.cat === t.cat || Math.random() < .3).map(x => x.n), T.plain(t.d).slice(0, 140) + '…', 2));
+      if (t.nick) out.push(mc(`Quel train porte le surnom ${T.R(t.nick)} ?`, t.n, TR.filter(x => x.cat === t.cat || Math.random() < .3).map(x => x.n), t.d, 2));
     });
     return out;
   },
@@ -101,21 +101,21 @@ const G = {
   tori() {
     const out = [];
     D.spots.forEach(s => {
-      out.push(mc(`Le spot <b><ruby>${s.n}<rt>${s.k}</rt></ruby></b> se trouve sur quelle ligne ?`, lineName(s.line), L.map(l => l.n), `${s.fr} — ${T.plain(s.d).slice(0, 120)}…`, 2));
-      out.push(mc(`Quel est le meilleur moment pour le spot « ${s.fr} » ?`, s.best, D.spots.map(x => x.best), T.plain(s.d).slice(0, 140) + '…', 3));
+      out.push(mc(`Le spot <b><ruby>${s.n}<rt>${s.k}</rt></ruby></b> se trouve sur quelle ligne ?`, lineName(s.line), L.map(l => l.n), `${s.fr} — ${s.d}`, 2));
+      out.push(mc(`Quel est le meilleur moment pour le spot « ${s.fr} » ?`, s.best, D.spots.map(x => x.best), s.d, 3));
     });
     return out;
   },
   nori() {
     const out = [];
     D.views.forEach(v => {
-      out.push(mc(`Sur quelle ligne voit-on « ${v.fr} » depuis le train ?`, lineName(v.line), L.map(l => l.n), T.plain(v.d).slice(0, 140) + '…', 1));
-      if (v.side && v.side.length < 70) out.push(mc(`De quel côté s’asseoir pour « ${v.fr} » (${v.seg}) ?`, v.side, D.views.map(x => x.side).filter(x => x.length < 70), T.plain(v.d).slice(0, 140) + '…', 3));
+      out.push(mc(`Sur quelle ligne voit-on « ${v.fr} » depuis le train ?`, lineName(v.line), L.map(l => l.n), v.d, 1));
+      if (v.side && v.side.length < 70) out.push(mc(`De quel côté s’asseoir pour « ${v.fr} » (${v.seg}) ?`, v.side, D.views.map(x => x.side).filter(x => x.length < 70), v.d, 3));
     });
     return out;
   },
   oto() {
-    return D.sounds.map(s => mc(`Que désigne <b><ruby>${s.n}<rt>${s.k}</rt></ruby></b> ?`, s.fr, D.sounds.map(x => x.fr), T.plain(s.d).slice(0, 160) + '…', 1));
+    return D.sounds.map(s => mc(`Que désigne <b><ruby>${s.n}<rt>${s.k}</rt></ruby></b> ?`, s.fr, D.sounds.map(x => x.fr), s.d, 1));
   },
   jikoku() {
     return D.jikoku.records.map(r => mc(`Record : ${T.plain(r[0])} ?`, T.plain(r[1]), D.jikoku.records.map(x => T.plain(x[1])), T.plain(r[1]), 2));
@@ -123,7 +123,7 @@ const G = {
   haisen() {
     const out = [];
     D.haisen.forEach(h => {
-      out.push(mc(`En quelle année a fermé <b><ruby>${h.n}<rt>${h.k}</rt></ruby></b> ?`, String(h.closed), [...new Set(D.haisen.map(x => String(x.closed)))], T.plain(h.d).slice(0, 160) + '…', 2));
+      out.push(mc(`En quelle année a fermé <b><ruby>${h.n}<rt>${h.k}</rt></ruby></b> ?`, String(h.closed), [...new Set(D.haisen.map(x => String(x.closed)))], h.d, 2));
       out.push(mc(`Dans quel département se trouve « ${h.fr} » ?`, h.pref, [...new Set(D.haisen.map(x => x.pref))], `${h.fr} : ${h.pref}.`, 3));
     });
     return out;
@@ -131,7 +131,7 @@ const G = {
   ekiben() {
     const out = [];
     D.ekiben.forEach(b => {
-      out.push(mc(`Dans quelle gare est né le <b><ruby>${b.n}<rt>${b.k}</rt></ruby></b> ?`, `${b.st}駅`, D.ekiben.map(x => x.st + '駅'), T.plain(b.d).slice(0, 160) + '…', 1));
+      out.push(mc(`Dans quelle gare est né le <b><ruby>${b.n}<rt>${b.k}</rt></ruby></b> ?`, `${b.st}駅`, D.ekiben.map(x => x.st + '駅'), b.d, 1));
       out.push(mc(`Quel fabricant produit le <b>${b.n}</b> ?`, b.maker, D.ekiben.map(x => x.maker), `${b.n} : ${b.maker} (${b.st}).`, 3));
       out.push(mc(`Dans quel département se trouve la gare du <b>${b.n}</b> ?`, b.pref, D.ekiben.map(x => x.pref), `${b.st} : ${b.pref}.`, 2));
     });
@@ -159,7 +159,8 @@ T.questions = sec => {
 T.buildQuiz = (sec, mode) => {
   const { hand, gen, voc, all } = T.questions(sec);
   let pool;
-  if (mode === 'err') pool = Object.values(P.get().errq || {}).filter(q => q.id.startsWith(sec + ':'));
+  /* Erreurs : explication reprise de la question actuelle (les anciennes étaient tronquées) */
+  if (mode === 'err') { const byId = new Map(all.map(q => [q.id, q])); pool = Object.values(P.get().errq || {}).filter(q => q.id.startsWith(sec + ':')).map(q => byId.has(q.id) ? { ...q, e: byId.get(q.id).e } : { ...q, e: String(q.e || '').replace(/\s*[^.!?。»]*…$/, '') }); }
   else if (mode === 'voc') pool = voc;
   else if (mode === 'mix') pool = [...T.pick(hand, 4), ...T.pick(gen, 4), ...T.pick(voc, 2)];
   else pool = all.filter(q => q.l === +mode);

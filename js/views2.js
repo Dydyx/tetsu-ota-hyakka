@@ -183,7 +183,7 @@ V.rosen = (tab = 'map', id) => {
         T._stLayer = L.layerGroup(l.st.map(s => L.circleMarker([s[2], s[3]], { radius: 5, color: l.c, fillColor: '#fff', fillOpacity: 1, weight: 3 }).bindTooltip(`<span class="stlabel"><ruby>${s[0]}<rt>${s[1]}</rt></ruby> ${T.romaji(s[1])}</span>`, { permanent: l.st.length < 14, direction: 'right', className: 'stlabel', offset: [6, 0] }))).addTo(map);
         const trains = D.trains.filter(t => t.lines.includes(l.id));
         info.innerHTML = `<div class="panel" style="--sec:${l.c}"><h3 style="margin-top:0" class="jp"><ruby>${l.n}<rt>${l.k}</rt></ruby></h3><div class="sub">${l.fr} · ${opN(l.op)} · ${l.km} km</div>
-          <p class="small">${esc(T.plain(l.d).slice(0, 320))}…</p><p class="small"><b>Trains :</b> ${trains.map(t => `<a href="#/sharyo/train/${t.id}">${t.n}</a>`).join('、') || '—'}</p>
+          <p class="small">${R(l.d)}</p><p class="small"><b>Trains :</b> ${trains.map(t => `<a href="#/sharyo/train/${t.id}">${t.n}</a>`).join('、') || '—'}</p>
           <a class="btn primary sm" href="#/rosen/line/${l.id}">Fiche complète →</a> <button class="btn sm" id="mapReset">Toutes les lignes</button></div>`;
         $('#mapReset').onclick = () => { drawn.forEach(([x, p]) => p.setStyle({ opacity: .9, weight: x.type === 'sk' ? 5 : 3.5 })); T._stLayer && T._stLayer.remove(); map.setView([36.5, 137.5], 5); info.innerHTML = T._mapList; bindFilters(info); bindLineList(); };
       };
@@ -363,7 +363,7 @@ function viewDetail(id) {
 }
 
 /* ============================== 音鉄 ============================== */
-const soundCard = s => `<div class="card"><div class="spread"><h3 class="jp" style="margin:0"><a href="#/oto/sound/${s.id}"><ruby>${s.n}<rt>${s.k}</rt></ruby></a></h3><span class="badge">${s.sub}</span></div><div class="small"><b>${s.fr}</b></div><p class="small">${esc(T.plain(s.d).slice(0, 200))}${T.plain(s.d).length > 200 ? "…" : ""}</p>
+const soundCard = s => `<div class="card"><div class="spread"><h3 class="jp" style="margin:0"><a href="#/oto/sound/${s.id}"><ruby>${s.n}<rt>${s.k}</rt></ruby></a></h3><span class="badge">${s.sub}</span></div><div class="small"><b>${s.fr}</b></div><p class="small">${R(s.d)}</p>
   <button class="btn sm" data-listen="${s.id}">🔊 Écouter ${s.files.length ? `(${s.files.length} extrait${s.files.length > 1 ? 's' : ''})` : '(recherche)'}</button> <a class="btn sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(s.yt)}">▶ YouTube ↗</a><div class="snd" data-sid="${s.id}" style="margin-top:8px"></div></div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-listen]'); if (!b) return; const s = D.sounds.find(x => x.id === b.dataset.listen); const box = b.parentElement.querySelector('.snd[data-sid]'); b.remove(); T.soundList(box, s.files, s.q); });
 V.oto = (tab = 'train', id) => {

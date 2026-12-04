@@ -149,7 +149,7 @@ haisen: {
  levels:[
   ['Curieux',[ 'Visiter un site aménagé (アプトの道, 旧福知山線, 手宮線)', 'Connaître le vocabulaire de base (遺構, 隧道, 築堤)', 'Repérer un ancien tracé sur la carte de l’app', 'Lire l’histoire d’une ligne fermée' ]],
   ['Enquêteur',[ 'Comparer photo aérienne ancienne et carte actuelle (地理院地図)', 'Trouver une borne ou une plaque de tunnel datée', 'Visiter une gare préservée', 'Comprendre la conversion en BRT' ]],
-  ['Archéologue',[ 'Suivre un tracé complet sur plusieurs km', 'Documenter un site (photos, coordonnées, date)', 'Lire un ouvrage de la série « 鉄道廃線跡を歩く »', 'Visiter un musée de ligne fermée (Rikubetsu, Kuriden…)' ]],
+  ['Archéologue',[ 'Suivre un tracé complet sur plusieurs km', 'Documenter un site (photos, coordonnées, date)', 'Lire un ouvrage de la série « 鉄道廃線跡を歩く »', 'Visiter un musée de ligne fermée (Rikubetsu, Kuriden, etc.)' ]],
   ['Expert',[ 'Retrouver une ligne non documentée sur internet', 'Connaître l’histoire des 森林鉄道', 'Suivre les fermetures annoncées', 'Contribuer à OpenStreetMap (railway=abandoned)' ]],
  ],
  quiz:[

@@ -19,6 +19,7 @@ const kfall = (run, i) => {
 };
 /* Segment japonais → encodage « {漢字|よみ}かな » */
 const encode = run => {
+  if (run.length > 1 && F.w[run]) return F.w[run]; // mot entier connu : une seule lecture (東日本 → ひがしにほん)
   if (F.s[run]) return F.s[run];
   let out = '', i = 0;
   while (i < run.length) {
@@ -37,8 +38,11 @@ const toHtml = enc => enc.replace(/\{([^|}]+)\|([^}]*)\}/g, '<ruby>$1<rt>$2</rt>
 const toKana = enc => enc.replace(/\{([^|}]+)\|([^}]*)\}/g, '$2');
 
 /* API : texte brut → HTML avec ruby / lecture en kana */
-T.furiHtml = text => String(text).split(/([々〆぀-ゟ゠-ヿ㐀-䶿一-鿿豈-﫿]+)/)
-  .map((p, i) => i % 2 ? (KAN.test(p) ? toHtml(encode(p)) : p) : T.esc(p)).join('');
+/* Suffixe de série après un numéro : H100形 → がた, E235系 → けい, 0型 → がた */
+const SUF = { '形': 'がた', '型': 'がた', '系': 'けい' };
+const encodeAfter = (run, prev) => /[A-Za-z0-9０-９]$/.test(prev || '') && SUF[run[0]] ? `{${run[0]}|${SUF[run[0]]}}` + (run.length > 1 ? encode(run.slice(1)) : '') : encode(run);
+T.furiHtml = text => { const parts = String(text).split(/([々〆぀-ゟ゠-ヿ㐀-䶿一-鿿豈-﫿]+)/);
+  return parts.map((p, i) => i % 2 ? (KAN.test(p) ? toHtml(encodeAfter(p, parts[i - 1])) : p) : T.esc(p)).join(''); };
 T.kana = text => String(text).replace(JP, r => KAN.test(r) ? toKana(encode(r)) : r);
 /* Nom avec lecture connue (ex. étiquette OpenStreetMap name:ja-Hira) */
 T.rubyWith = (name, reading) => reading && KAN.test(name) && !KAN.test(reading) ? `<ruby>${T.esc(name)}<rt>${T.esc(reading)}</rt></ruby>` : T.esc(name);

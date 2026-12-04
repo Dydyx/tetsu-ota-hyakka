@@ -116,7 +116,7 @@ T.photoQuiz = async () => {
       const ph = (await T.photos(t.q, 3))[0]; if (!ph) continue;
       const others = T.pick(pool.filter(x => x.id !== t.id && (x.cat === t.cat || Math.random() < .25)), 3);
       if (others.length < 3) continue;
-      items.push({ q: 'Quel train apparaît sur cette photo ?', img: ph.thumb, credit: `© ${ph.artist} · ${ph.lic} · Wikimedia Commons`, opts: T.shuffle([{ a: t.n, ok: true }, ...others.map(o => ({ a: o.n, ok: false }))]), e: `${t.n} (${T.data.ops[t.op][0]}). ${ph.desc.slice(0, 120)}`, l: 2, id: '' });
+      items.push({ q: 'Quel train apparaît sur cette photo ?', img: ph.thumb, credit: `© ${ph.artist} · ${ph.lic} · Wikimedia Commons`, opts: T.shuffle([{ a: t.n, ok: true }, ...others.map(o => ({ a: o.n, ok: false }))]), e: `${t.n} (${T.data.ops[t.op][0]}). ${T.excerpt(ph.desc, 160)}`, l: 2, id: '' });
     } catch (e) { }
     if (items.length >= 6) break;
   }

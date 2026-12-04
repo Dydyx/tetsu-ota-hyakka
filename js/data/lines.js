@@ -174,7 +174,7 @@ T.data.lines = [
  services:'HIGH RAIL 1375',d:'« Ligne des hauts plateaux » : {野辺山|のべやま|Nobeyama} (1 345,67 m) est la plus haute gare JR ; le point culminant JR (1 375 m) est entre Kiyosato et Nobeyama.',ride:'Monts {八ヶ岳|やつがたけ|Yatsugatake} côté droit vers Komoro ; train « HIGH RAIL 1375 » avec observation des étoiles.'},
 {id:'iida',n:'飯田線',k:'いいだせん',fr:'Ligne Iida',op:'JRC',type:'jr',km:195.7,gauge:1067,elec:'1 500 V DC',open:1897,vmax:85,c:'#f08300',
  st:[['豊橋','とよはし',34.763,137.382],['本長篠','ほんながしの',34.928,137.565],['中部天竜','ちゅうぶてんりゅう',35.081,137.807],['小和田','こわだ',35.218,137.807],['天竜峡','てんりゅうきょう',35.420,137.828],['飯田','いいだ',35.518,137.821],['伊那市','いなし',35.832,137.957],['辰野','たつの',35.984,137.988]],
- services:'伊那路 (express)',d:'195,7 km et 94 gares : faire la ligne en entier en omnibus (~7 h) est un défi culte. Concentration record de {秘境駅|ひきょうえき|gares isolées} ({小和田|こわだ|Kowada}, {田本|たもと|Tamoto}…).',ride:'Gorges du Tenryū ; descendre à une gare isolée et attendre le train suivant (prévoir 2 h !).'},
+ services:'伊那路 (express)',d:'195,7 km et 94 gares : faire la ligne en entier en omnibus (~7 h) est un défi culte. Concentration record de {秘境駅|ひきょうえき|gares isolées} ({小和田|こわだ|Kowada}, {田本|たもと|Tamoto}, etc.).',ride:'Gorges du Tenryū ; descendre à une gare isolée et attendre le train suivant (prévoir 2 h !).'},
 {id:'minobu',n:'身延線',k:'みのぶせん',fr:'Ligne Minobu',op:'JRC',type:'jr',km:88.4,gauge:1067,elec:'1 500 V DC',open:1913,vmax:85,c:'#f08300',
  st:[['富士','ふじ',35.159,138.665],['富士宮','ふじのみや',35.226,138.614],['身延','みのぶ',35.383,138.441],['市川大門','いちかわだいもん',35.569,138.501],['甲府','こうふ',35.667,138.569]],
  services:'ふじかわ (373系)',d:'Relie le Pacifique (Fuji) à Kōfu le long du fleuve Fuji.',ride:'Côté droit au départ de Fuji : le mont Fuji tout proche.'},
@@ -197,7 +197,7 @@ T.data.lines = [
 /* ===== 私鉄 ===== */
 {id:'odakyu',n:'小田急小田原線',k:'おだきゅうおだわらせん',fr:'Ligne Odakyū Odawara',op:'ODA',type:'pv',km:82.5,gauge:1067,elec:'1 500 V DC',open:1927,vmax:110,c:'#1e5bb8',
  st:[['新宿','しんじゅく',35.690,139.700],['下北沢','しもきたざわ',35.661,139.667],['町田','まちだ',35.543,139.446],['海老名','えびな',35.452,139.391],['本厚木','ほんあつぎ',35.440,139.364],['秦野','はだの',35.374,139.222],['新松田','しんまつだ',35.343,139.140],['小田原','おだわら',35.256,139.155]],
- services:'ロマンスカー (はこね, さがみ, モーニングウェイ…)',d:'La ligne des {ロマンスカー|ロマンスカー|Romancecar} vers Hakone. Quadruplement des voies achevé en 2018. Musée Romancecar à Ebina.',ride:'Réserver les sièges panoramiques avant (1re rangée) de la GSE dès l’ouverture des ventes.'},
+ services:'ロマンスカー (はこね, さがみ, モーニングウェイ, etc.)',d:'La ligne des {ロマンスカー|ロマンスカー|Romancecar} vers Hakone. Quadruplement des voies achevé en 2018. Musée Romancecar à Ebina.',ride:'Réserver les sièges panoramiques avant (1re rangée) de la GSE dès l’ouverture des ventes.'},
 {id:'keikyu',n:'京急本線',k:'けいきゅうほんせん',fr:'Ligne principale Keikyū',op:'KQ',type:'pv',km:56.7,gauge:1435,elec:'1 500 V DC',open:1901,vmax:120,c:'#e5171f',
  st:[['泉岳寺','せんがくじ',35.638,139.740],['品川','しながわ',35.628,139.739],['京急蒲田','けいきゅうかまた',35.561,139.724],['京急川崎','けいきゅうかわさき',35.533,139.700],['横浜','よこはま',35.466,139.622],['上大岡','かみおおおか',35.409,139.596],['金沢八景','かなざわはっけい',35.331,139.621],['横須賀中央','よこすかちゅうおう',35.278,139.668],['浦賀','うらが',35.251,139.715]],
  services:'快特 (Kaitoku, 120 km/h), エアポート急行',d:'Compagnie rouge à {標準軌|ひょうじゅんき|écartement standard}, réputée pour ses rapides à 120 km/h entre Shinagawa et Yokohama et sa culture « fan » (horaires très denses, mélodies de chansons locales).',ride:'Siège avant pour la vue conducteur ({前面展望|ぜんめんてんぼう|vue frontale}).'},
