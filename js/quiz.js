@@ -17,6 +17,8 @@ function walk(v, sec) {
   else if (v && typeof v === 'object') Object.values(v).forEach(x => walk(x, sec));
 }
 Object.entries(srcBySec).forEach(([sec, f]) => walk(f(), sec));
+/* Entrées du glossaire rédigées (D.yogo) : définition détaillée, priorité sur la traduction courte */
+for (const y of D.yogo || []) { const g = gloss.get(y.k) || { k: y.k, r: y.r, f: y.f, secs: new Set() }; g.r = y.r || g.r; g.f = y.f; g.d = y.d; g.secs.add(y.sec || 'sharyo'); gloss.set(y.k, g); }
 T.glossary = [...gloss.values()].sort((a, b) => (a.r || a.k).localeCompare(b.r || b.k, 'ja'));
 
 /* ---------- Progression ---------- */

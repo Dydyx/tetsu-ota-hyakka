@@ -157,8 +157,8 @@ V.glossaire = (args, query = '') => {
 };
 T.renderGloss = () => {
   const box = $('#glList'); if (!box) return; const q = T.norm($('#glq').value);
-  const list = T.glossary.filter(g => !q || T.norm(g.k + ' ' + g.r + ' ' + g.f).includes(q));
-  box.innerHTML = list.slice(0, 400).map(g => `<div class="gloss-item"><span class="term k">${g.r ? `<ruby>${g.k}<rt>${g.r}</rt></ruby>` : `<span class="jp">${g.k}</span>`}</span> — ${esc(g.f)} <span class="row" style="display:inline-flex;gap:4px">${[...g.secs].map(s => `<a class="badge" style="border-color:${S(s).c}" href="#/${s}">${S(s).k}</a>`).join('')}</span></div>`).join('') + (list.length > 400 ? '<p class="muted">… affinez la recherche.</p>' : '');
+  const list = T.glossary.filter(g => !q || T.norm(g.k + ' ' + g.r + ' ' + g.f + ' ' + (g.d ? T.plain(g.d) : '')).includes(q));
+  box.innerHTML = list.slice(0, 400).map(g => `<div class="gloss-item"><span class="term k">${g.r ? `<ruby>${g.k}<rt>${g.r}</rt></ruby>` : `<span class="jp">${g.k}</span>`}</span> — ${esc(g.f)} <span class="row" style="display:inline-flex;gap:4px">${[...g.secs].map(s => `<a class="badge" style="border-color:${S(s).c}" href="#/${s}">${S(s).k}</a>`).join('')}</span>${g.d ? `<div class="small muted">${R(g.d)}</div>` : ''}</div>`).join('') + (list.length > 400 ? '<p class="muted">… affinez la recherche.</p>' : '');
 };
 
 /* ---------- Recherche ---------- */
