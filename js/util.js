@@ -98,6 +98,8 @@ function toPhoto(p) {
   };
 }
 T.photos = async (query, n = 6) => {
+  const b = T.media && T.media.photos[query]; /* résultats intégrés à l’app (js/data/media.js) : disponibles hors ligne */
+  if (b && b.length) return b.slice(0, n).map(p => ({ ...p }));
   const j = await apiGet({ action: 'query', generator: 'search', gsrsearch: query + ' filetype:bitmap', gsrnamespace: 6, gsrlimit: Math.min(24, n * 3), prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: 640, iiextmetadatafilter: META });
   let list = Object.values((j.query || {}).pages || {}).map(toPhoto).filter(Boolean).sort((a, b) => a.idx - b.idx);
   /* doublons (séries de photos à légende identique) */
@@ -165,7 +167,11 @@ T.translate = async raw => {
 };
 /* Crédits et licences : formules anglaises courantes de Commons */
 T.credit = a => String(a || '').replace(/\s+/g, ' ').trim()
-  .replace(/^The original uploader was (.+?) at (\w+) Wikipedia\.?.*$/i, (m, u, l) => `${u} (mis en ligne sur Wikipedia ${({ Japanese: 'japonais', English: 'anglais', French: 'français', German: 'allemand', Chinese: 'chinois' })[l] || l})`)
+  .replace(/\s*\((?:talk|トーク)\s*[/|·]\s*contrib[^)]*\)/gi, '').replace(/^Photo(?:graph)? taken by /i, '').replace(/\.$/, '')
+  .replace(/\s+This photo was taken with .*$/i, '').replace(/\s+and thanks for looking$/i, '').replace(/ on Flickr$/i, ' (Flickr)')
+  .replace(/\s*\(?at (?:jawiki|ja\.wikipedia)\)?$/i, ' (mis en ligne sur Wikipedia japonais)')
+  .replace(/^(.+?) from (.+)$/i, (m, u, p) => `${u} (${p.replace(/\bJAPAN\b|\bJapan\b/g, 'Japon').replace(/\bUK\b/g, 'Royaume-Uni').replace(/\bSouth Korea\b/g, 'Corée du Sud').replace(/\bIndia\b/g, 'Inde').replace(/\bIndonesia\b/g, 'Indonésie').replace(/\bprefecture\b/gi, 'préfecture').replace(/\bPrefecture\b/g, 'préfecture')})`)
+  .replace(/^(?:The original uploader was )?(.+?) at (?:the )?(\w+) Wikipedia\.?.*$/i, (m, u, l) => `${u} (mis en ligne sur Wikipedia ${({ Japanese: 'japonais', English: 'anglais', French: 'français', German: 'allemand', Chinese: 'chinois' })[l] || l})`)
   .replace(/^Own work.*$/i, 'œuvre personnelle').replace(/^Unknown author.*$/i, 'auteur inconnu').replace(/^Unknown$/i, 'inconnu')
   .replace(/^(?:Photo(?:graph)? )?by /i, '').replace(/\bderivative work:?/i, 'œuvre dérivée :');
 T.licence = l => String(l || '').replace(/^Public domain$/i, 'Domaine public').replace(/^Attribution$/i, 'Attribution (citer l’auteur)');
@@ -181,7 +187,7 @@ T.localize = async (list, fields = ['desc']) => {
       if (v.lang === 'ja' && f === 'desc') m.ja = m[f];
       if (!v.failed) m[f] = v.fr;
     }
-  })), 6000, null);
+  })), T.trTimeout || 6000, null);
   return list;
 };
 
@@ -189,12 +195,12 @@ T.localize = async (list, fields = ['desc']) => {
 T.gallery = async (el, query, n = 6, opts = {}) => {
   if (!el) return;
   el.innerHTML = `<div class="gallery">${'<div class="skel"></div>'.repeat(Math.min(n, 4))}</div>`;
-  if (!navigator.onLine) { el.innerHTML = '<p class="muted small">Hors ligne : les photos se chargeront à la prochaine connexion.</p>'; return; }
+  if (!navigator.onLine && !(T.media && T.media.photos[query])) { el.innerHTML = '<p class="muted small">Hors ligne : les photos se chargeront à la prochaine connexion.</p>'; return; }
   try {
     const ph = await T.photos(query, n);
     if (!ph.length) { el.innerHTML = `<p class="muted small">Aucune photo trouvée automatiquement. <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(query)}&title=Special:MediaSearch&type=image">Chercher sur Wikimedia Commons ↗</a></p>`; return; }
     T._ph = T._ph || {}; const key = 'g' + Math.random().toString(36).slice(2, 8); T._ph[key] = ph;
-    el.innerHTML = `<div class="gallery">${ph.map((p, i) => `<figure class="ph"><button data-ph="${key}:${i}" aria-label="Agrandir"><img loading="lazy" src="${esc(p.thumb)}" alt="${esc(p.desc)}"></button>
+    el.innerHTML = `<div class="gallery">${ph.map((p, i) => `<figure class="ph"><button data-ph="${key}:${i}" aria-label="Agrandir"><img loading="lazy" src="${esc(T.thumbAt(p.thumb, navigator.onLine ? 500 : 330))}" data-alt="${esc(T.thumbAt(p.thumb, 330))}" alt="${esc(p.desc)}" onerror="T.noImg(this)"></button>
       <figcaption><div class="d">${esc(T.excerpt(p.desc, 220))}</div>${p.ja ? `<div class="ja">${esc(T.excerpt(p.ja, 120))}</div>` : ''}
       ${p.lat ? `<div class="loc">📍 <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(T.excerpt(p.desc, 120))}">Lieu de prise de vue</a> <span class="muted">(${p.lat.toFixed(3)}, ${p.lng.toFixed(3)})</span></div>` : '<div class="muted">📍 Lieu : voir description</div>'}
       ${p.date ? `<div>🕒 ${esc(p.date)}</div>` : ''}<div>© ${esc(p.artist || 'auteur inconnu')} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Commons</a></div></figcaption></figure>`).join('')}</div>
@@ -210,17 +216,83 @@ T.retry = a => { const el = a.closest('[data-q]'); T.gallery(el, el.dataset.q, +
 T.soundList = async (el, files = [], q = '') => {
   el.innerHTML = '<div class="skel" style="min-height:60px"></div>';
   try {
-    let list = await T.soundFiles(files);
-    if (list.length < 2 && q) { const more = await T.soundSearch(q, 4); list = list.concat(more.filter(m => !list.some(l => l.title === m.title))); }
-    list = list.map(x => ({ ...x, name: x.title.replace(/\.\w+$/, '').replace(/_/g, ' ') }));
-    await T.localize(list, ['desc', 'name']);
+    const b = T.media && T.media.sounds[el.dataset.sid]; let list;
+    if (b && b.length) list = b.map(s => ({ ...s }));
+    else {
+      list = await T.soundFiles(files);
+      if (list.length < 2 && q) { const more = await T.soundSearch(q, 4); list = list.concat(more.filter(m => !list.some(l => l.title === m.title))); }
+      list = list.map(x => ({ ...x, name: x.title.replace(/\.\w+$/, '').replace(/_/g, ' ') }));
+      await T.localize(list, ['desc', 'name']);
+    }
     if (!list.length) { el.innerHTML = '<p class="muted small">Pas d’extrait libre disponible sur Commons pour ce son : écoutez-le via le lien YouTube.</p>'; return; }
-    el.innerHTML = list.slice(0, 5).map(s => `<div class="snd card"><div class="small"><b>${esc(s.name)}</b></div>
-      ${s.desc ? `<div class="small muted">${esc(T.excerpt(s.desc, 260))}</div>` : ''}${s.ja ? `<div class="small muted jp">${esc(T.excerpt(s.ja, 200))}</div>` : ''}
+    /* titre = description traduite (le nom de fichier Commons n’est souvent qu’un code en anglais) */
+    el.innerHTML = list.slice(0, 5).map(s => `<div class="snd card"><div class="small"><b>${esc(T.excerpt(s.desc || s.name, 260))}</b>${s.ko > 10240 ? ` <span class="muted">(enregistrement long, ${Math.round(s.ko / 1024)} Mo)</span>` : ''}</div>
+      ${s.ja ? `<div class="small muted jp">${esc(T.excerpt(s.ja, 200))}</div>` : ''}
       <audio controls preload="none" src="${esc(s.src)}"></audio>
       <div class="small muted">© ${esc(s.artist || 'auteur inconnu')} · ${esc(s.lic)} · <a href="${esc(s.page)}" target="_blank" rel="noopener">Commons</a></div></div>`).join('');
-    $$('audio', el).forEach(a => a.addEventListener('play', () => { T.collectSilently('oto-heard', el.dataset.sid); }));
+    $$('audio', el).forEach(a => { a.addEventListener('play', () => { T.collectSilently('oto-heard', el.dataset.sid); }); T.offlineAudio(a); });
   } catch (e) { el.innerHTML = `<p class="muted small">Chargement impossible (${esc(e.message)}).</p>`; }
+};
+
+/* ---------- Hors ligne : photos et sons téléchargés (cache « tetsu-pack ») ---------- */
+/* Vignette Wikimedia à une largeur standard (330 = version téléchargée pour le hors ligne, 500 = affichage en ligne) */
+T.thumbAt = (u, w) => String(u || '').replace(/\/\d+px-/, `/${w}px-`);
+T.PACK_KO = { photo: 33, sound: 400 };
+T.cached = async url => { try { return await caches.match(url, { ignoreVary: true }); } catch (e) { return null; } };
+/* Image introuvable (hors ligne, non téléchargée) : essaie la vignette, sinon un encadré explicatif */
+T.noImg = img => {
+  if (img.dataset.alt && img.src !== img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ''; return; }
+  const d = document.createElement('div'); d.className = 'noimg'; d.textContent = navigator.onLine ? '📷 Photo indisponible' : '📷 Photo visible avec une connexion (ou après téléchargement dans les Réglages)';
+  img.replaceWith(d);
+};
+/* Son téléchargé : lu depuis l’appareil */
+T.offlineAudio = async a => {
+  const hit = await T.cached(a.getAttribute('src'));
+  if (hit) a.src = URL.createObjectURL(await hit.blob());
+  else if (!navigator.onLine) a.insertAdjacentHTML('afterend', '<div class="small muted">🔇 Son disponible avec une connexion (ou après téléchargement dans les Réglages).</div>');
+};
+/* Liste des fichiers du pack hors ligne */
+T.packUrls = sounds => {
+  const s = new Set(), M = T.media || { photos: {}, sounds: {} };
+  Object.values(M.photos).forEach(l => l.forEach(p => s.add(T.thumbAt(p.thumb, 330))));
+  if (sounds) T.packSounds().forEach(x => s.add(x.src));
+  return [...s];
+};
+/* Sons du pack : les enregistrements de trajets complets (plus de 10 Mo) restent en ligne */
+T.packSounds = (big = false) => { const m = new Map(); Object.values((T.media || {}).sounds || {}).forEach(l => l.forEach(x => { if (big === ((x.ko || 0) > 10240)) m.set(x.src, x); })); return [...m.values()]; };
+T.pack = { run: false, stop: false };
+T.downloadPack = async (sounds, onProgress) => {
+  if (T.pack.run) return; T.pack.run = true; T.pack.stop = false;
+  try { navigator.storage && navigator.storage.persist && await navigator.storage.persist(); } catch (e) { }
+  const c = await caches.open('tetsu-pack'), urls = T.packUrls(sounds), want = new Set(T.packUrls(true));
+  for (const r of await c.keys()) if (!want.has(r.url)) await c.delete(r); /* anciens fichiers qui ne servent plus */
+  const have = new Set((await c.keys()).map(r => r.url)), todo = urls.filter(u => !have.has(u));
+  const st = { done: urls.length - todo.length, total: urls.length, bytes: 0, fail: 0 }; onProgress(st);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const worker = async () => {
+    while (todo.length && !T.pack.stop) {
+      const u = todo.shift();
+      for (let k = 0; k < 5; k++) {
+        try {
+          const r = await fetch(u, { mode: 'cors' });
+          if (r.status === 429 || r.status === 503) { await sleep(3000 * 2 ** k); continue; }
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const b = await r.blob(); st.bytes += b.size;
+          await c.put(u, new Response(b, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } })); break;
+        } catch (e) { if (k === 4 || !navigator.onLine) { st.fail++; break; } await sleep(1500); }
+      }
+      st.done++; onProgress(st);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  T.pack.run = false; onProgress({ ...st, end: true });
+};
+T.packStatus = async () => {
+  try {
+    const c = await caches.open('tetsu-pack'), have = new Set((await c.keys()).map(r => r.url));
+    const ph = T.packUrls(false), sn = T.packUrls(true).filter(u => !ph.includes(u));
+    return { photos: ph.filter(u => have.has(u)).length, nPhotos: ph.length, sounds: sn.filter(u => have.has(u)).length, nSounds: sn.length };
+  } catch (e) { return null; }
 };
 
 /* ---------- Leaflet (chargé à la demande) ---------- */
@@ -256,7 +328,7 @@ document.addEventListener('click', e => {
   const m = $('#modal');
   if (e.target === m || e.target.closest('.modal .close')) { T.closeModal(); return; }
   const ph = e.target.closest('[data-ph]');
-  if (ph) { const [k, i] = ph.dataset.ph.split(':'); const p = T._ph[k][+i]; T.modal(`<img src="${esc(p.big)}" alt="${esc(p.desc)}"><p>${esc(p.desc)}</p>${p.ja ? `<p class="small muted">Texte d’origine : <span class="jp">${esc(p.ja)}</span></p>` : ''}<p class="small muted">${p.date ? '🕒 ' + esc(p.date) + ' · ' : ''}© ${esc(p.artist)} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Voir sur Commons</a>${p.lat ? ` · <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(T.excerpt(p.desc, 120))}">📍 Lieu de prise de vue</a>` : ''}</p>`); return; }
+  if (ph) { const [k, i] = ph.dataset.ph.split(':'); const p = T._ph[k][+i]; T.modal(`<img src="${esc(navigator.onLine ? p.big : T.thumbAt(p.thumb, 330))}" data-alt="${esc(T.thumbAt(p.thumb, 330))}" alt="${esc(p.desc)}" onerror="T.noImg(this)"><p>${esc(p.desc)}</p>${p.ja ? `<p class="small muted">Texte d’origine : <span class="jp">${esc(p.ja)}</span></p>` : ''}<p class="small muted">${p.date ? '🕒 ' + esc(p.date) + ' · ' : ''}© ${esc(p.artist)} · ${esc(p.lic)} · <a href="${esc(p.page)}" target="_blank" rel="noopener">Voir sur Commons</a>${p.lat ? ` · <a href="#" data-geo="${p.lat},${p.lng}" data-t="${esc(T.excerpt(p.desc, 120))}">📍 Lieu de prise de vue</a>` : ''}</p>`); return; }
   const g = e.target.closest('[data-geo]');
   if (g) { e.preventDefault(); const [a, b] = g.dataset.geo.split(',').map(Number); T.mapModal(a, b, g.dataset.t); }
 });

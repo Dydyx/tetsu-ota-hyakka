@@ -114,10 +114,10 @@ T.photoQuiz = async sec => {
   const pool = D.trains.filter(t => t.q), items = [];
   for (const t of T.pick(pool, 8)) {
     try {
-      const ph = (await T.photos(t.q, 3))[0]; if (!ph) continue;
+      const ph = (await T.photos(t.q, 3))[0]; if (!ph || (!navigator.onLine && !(await T.cached(T.thumbAt(ph.thumb, 330))))) continue;
       const others = T.pick(pool.filter(x => x.id !== t.id && (x.cat === t.cat || Math.random() < .25)), 3);
       if (others.length < 3) continue;
-      items.push({ q: 'Quel train apparaît sur cette photo ?', img: ph.thumb, credit: `© ${ph.artist} · ${ph.lic} · Wikimedia Commons`, a: [t.n, ...others.map(o => o.n)], opts: T.shuffle([{ a: t.n, ok: true }, ...others.map(o => ({ a: o.n, ok: false }))]), e: `${t.n} (${T.data.ops[t.op][0]}). ${T.excerpt(ph.desc, 160)}`, l: 2, id: `${sec}:p${t.id}` });
+      items.push({ q: 'Quel train apparaît sur cette photo ?', img: T.thumbAt(ph.thumb, navigator.onLine ? 500 : 330), credit: `© ${ph.artist} · ${ph.lic} · Wikimedia Commons`, a: [t.n, ...others.map(o => o.n)], opts: T.shuffle([{ a: t.n, ok: true }, ...others.map(o => ({ a: o.n, ok: false }))]), e: `${t.n} (${T.data.ops[t.op][0]}). ${T.excerpt(ph.desc, 160)}`, l: 2, id: `${sec}:p${t.id}` });
     } catch (e) { }
     if (items.length >= 6) break;
   }
@@ -217,12 +217,47 @@ V.reglages = () => {
   <p class="small muted">Astuce d’apprentissage : masquez les traductions pour vous tester, puis les furigana quand vous êtes à l’aise.</p>
   <label>Thème : <select class="input" data-set="theme">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) => `<option value="${v}" ${s.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   <div class="panel"><h3>Installer l’application</h3><p><b>iPhone / iPad</b> : ouvrir dans Safari → bouton Partager → « Sur l’écran d’accueil ».<br><b>Android</b> : Chrome → menu ⋮ → « Installer l’application » (ou la bannière proposée).<br><b>Ordinateur</b> : Chrome/Edge → icône d’installation dans la barre d’adresse.</p>
-  <p class="small muted">Une fois installée, l’application fonctionne hors connexion pour tous les textes ; les photos, sons et cartes demandent une connexion (ceux déjà vus restent en cache).</p><button class="btn" id="clearCache">Vider le cache des photos et cartes</button></div>
+  <p class="small muted">Une fois installée, l’application fonctionne hors connexion : voir le panneau « Mode hors ligne » ci-dessous.</p></div>
+  <div class="panel" id="offPanel"><h3>Mode hors ligne</h3>
+  <p class="small">Déjà inclus dans l’application, sans rien télécharger : toutes les fiches, les QCM, ainsi que les légendes (traduites en français), auteurs et licences des <b>${T.packUrls(false).length} photos</b> et <b>${T.packSounds().length + T.packSounds(true).length} sons</b> issus de Wikimedia Commons.</p>
+  <p class="small">Les images et les sons eux-mêmes sont trop lourds pour être intégrés d’office : téléchargez-les ici une fois, en Wi-Fi de préférence. Ils restent ensuite sur l’appareil.</p>
+  <div id="offStatus" class="small muted">Vérification…</div>
+  <div class="lvbar" style="--c:#0a8f4a;margin:8px 0" hidden id="offBar"><i style="width:0%"></i></div>
+  <label class="row small"><input type="checkbox" id="offSounds"> Inclure aussi les sons</label>
+  <p class="small muted" id="offSize"></p>
+  <div class="row" style="margin-top:8px"><button class="btn primary" id="offGo">Télécharger pour le hors ligne</button><button class="btn" id="offStop" hidden>Mettre en pause</button><button class="btn" id="offDel">Supprimer les fichiers téléchargés</button></div>
+  <p class="small muted">Les photos de chaque page consultée sont aussi gardées automatiquement. Les fonds de carte ne sont disponibles hors ligne que pour les zones déjà affichées.</p>
+  <button class="btn" id="clearCache">Vider le cache des photos et cartes consultées</button></div>
   <div class="panel"><h3>Sources et licences</h3><p class="small">Contenus rédigés en français à partir de sources publiques japonaises et internationales (sites des compagnies, Wikipedia japonais, presse ferroviaire). Photos et sons : Wikimedia Commons (licences libres, auteurs crédités sous chaque média). Cartes : 国土地理院 (GSI), OpenStreetMap, OpenRailwayMap. Furigana automatiques : analyse morphologique UniDic (fugashi), noms de lignes OpenStreetMap et <a target="_blank" rel="noopener" href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> (EDRDG, CC BY-SA 4.0). Identification des voies : Overpass API et API OpenStreetMap (ODbL). Les prix, horaires et statuts évoluent : vérifiez auprès des compagnies avant un voyage. Données à jour de décembre 2026.</p></div>`.replace(T.TERM_RE, (m, k, r, f) => T.term(k, r, f));
 };
 document.addEventListener('change', e => {
   const c = e.target.closest('[data-set]'); if (!c) return; const s = T.settings();
   s[c.dataset.set] = c.type === 'checkbox' ? c.checked : c.value; T.store.set('settings', s); T.applySettings();
+});
+/* ---------- Mode hors ligne : téléchargement des photos et sons ---------- */
+const mo = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',') + ' Mo';
+T.offRefresh = async () => {
+  const el = $('#offStatus'); if (!el) return; const s = await T.packStatus(); if (!s) { el.textContent = 'Stockage hors ligne indisponible sur ce navigateur.'; return; }
+  let used = ''; try { const e = await navigator.storage.estimate(); used = ` · espace utilisé par l’app : ${mo(e.usage || 0)}`; } catch (x) { }
+  el.innerHTML = `Téléchargés : <b>${s.photos} / ${s.nPhotos}</b> photos · <b>${s.sounds} / ${s.nSounds}</b> sons${used}`;
+  const big = T.packSounds(true), sz = $('#offSize');
+  if (sz) sz.textContent = `Taille estimée : photos ≈ ${mo(s.nPhotos * T.PACK_KO.photo * 1024)} · sons ≈ ${mo(T.packSounds().reduce((a, x) => a + (x.ko || T.PACK_KO.sound), 0) * 1024)}.${big.length ? ` Les ${big.length} enregistrements de trajets complets (plus de 10 Mo chacun) restent écoutables en ligne uniquement.` : ''}`;
+  const btn = $('#offGo'); if (btn && !T.pack.run) btn.textContent = s.photos ? (s.photos < s.nPhotos ? 'Reprendre le téléchargement' : 'Mettre à jour') : 'Télécharger pour le hors ligne';
+};
+const offProgress = st => {
+  const el = $('#offStatus'), bar = $('#offBar'); if (!el) return;
+  bar.hidden = false; bar.firstElementChild.style.width = (st.total ? st.done / st.total * 100 : 100) + '%';
+  el.innerHTML = st.end ? `${T.pack.stop ? 'En pause' : 'Terminé'} : ${st.done} / ${st.total} fichiers (${mo(st.bytes)} téléchargés cette fois)${st.fail ? ` · ${st.fail} échec(s), relancez plus tard` : ''}`
+    : `Téléchargement… <b>${st.done} / ${st.total}</b> fichiers · ${mo(st.bytes)}`;
+  if (st.end) { $('#offStop').hidden = true; $('#offGo').disabled = false; setTimeout(T.offRefresh, 1500); }
+};
+document.addEventListener('click', async e => {
+  if (e.target.id === 'offGo') {
+    if (!navigator.onLine) { T.toast('Connexion nécessaire pour télécharger.'); return; }
+    e.target.disabled = true; $('#offStop').hidden = false; T.downloadPack($('#offSounds').checked, offProgress);
+  }
+  if (e.target.id === 'offStop') T.pack.stop = true;
+  if (e.target.id === 'offDel' && confirm('Supprimer les photos et sons téléchargés pour le hors ligne ? Vous pourrez les télécharger à nouveau.')) { T.pack.stop = true; try { await caches.delete('tetsu-pack'); } catch (x) { } T.toast('Fichiers hors ligne supprimés'); T.offRefresh(); }
 });
 document.addEventListener('click', async e => { if (e.target.id === 'clearCache') { try { for (const k of await caches.keys()) if (/img|tile|api/.test(k)) await caches.delete(k); T.toast('Cache vidé'); } catch (x) { T.toast('Impossible de vider le cache'); } } });
 document.addEventListener('input', e => { if (e.target.id === 'glq') T.renderGloss(); if (e.target.id === 'srq') T.renderSearch(); });

@@ -22,6 +22,8 @@ Chaque discipline a son QCM (questions rédigées + générées + vocabulaire + 
 ## Technique
 Site statique sans dépendance de build : HTML/CSS/JS, Leaflet (chargé à la demande), service worker hors ligne. Progression stockée localement (export/import JSON).
 
+Hors ligne : les résultats de toutes les recherches Wikimedia Commons (légendes traduites, auteurs, licences) sont intégrés dans `js/data/media.js`, généré par `tools/build_media.js` (à lancer dans la console du navigateur, voir l'en-tête du fichier). Les images et sons eux-mêmes se téléchargent depuis Réglages → Mode hors ligne (cache `tetsu-pack`).
+
 ## Sources et licences
 Textes rédigés à partir de sources publiques (sites des compagnies JR et privées, Wikipedia japonais, presse ferroviaire). Photos et sons : Wikimedia Commons, chargés à l'exécution avec auteur et licence. Cartes : 国土地理院 (GSI), © contributeurs OpenStreetMap, OpenRailwayMap (CC-BY-SA).
 

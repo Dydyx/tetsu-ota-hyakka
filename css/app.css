@@ -313,3 +313,6 @@ table.t th{background:var(--surface2);font-weight:600}
 @media print{.topbar,.sidebar,.bottomnav{display:none}}
 
 .ph figcaption .ja{font-family:var(--jp);font-size:.85em;color:var(--muted)}
+
+/* Hors ligne : photo non téléchargée */
+.noimg{display:flex;align-items:center;justify-content:center;text-align:center;min-height:140px;padding:12px;background:var(--bg2,#eee);color:var(--muted);font-size:.85em;border-radius:8px}

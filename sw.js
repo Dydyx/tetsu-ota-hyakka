@@ -1,12 +1,12 @@
 /* Service worker — 鉄オタ百科 */
-const VERSION = 'v6';
+const VERSION = 'v8';
 const SHELL = 'tetsu-shell-' + VERSION;
 const IMG = 'tetsu-img';
 const TILE = 'tetsu-tile';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/util.js', 'js/data/furi.js', 'js/furi.js', 'js/osm.js', 'js/data/meta.js', 'js/data/trains.js', 'js/data/lines.js', 'js/data/photo.js', 'js/data/nori.js',
-  'js/data/sounds.js', 'js/data/jikoku.js', 'js/data/haisen.js', 'js/data/ekiben.js', 'js/data/learn.js',
+  'js/data/sounds.js', 'js/data/jikoku.js', 'js/data/haisen.js', 'js/data/ekiben.js', 'js/data/media.js', 'js/data/learn.js',
   'js/quiz.js', 'js/views.js', 'js/views2.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
@@ -23,7 +23,7 @@ async function trim(name, max) {
   for (let i = 0; i < keys.length - max; i++) await c.delete(keys[i]);
 }
 async function cacheFirst(req, name, max) {
-  const c = await caches.open(name), hit = await c.match(req);
+  const c = await caches.open(name), hit = await caches.match(req, { ignoreVary: true }); /* tous les caches, dont le pack hors ligne */
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok || res.type === 'opaque') { c.put(req, res.clone()); if (max) trim(name, max); }
@@ -41,7 +41,9 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === location.origin) return e.respondWith(networkFirst(req));
   if (/fonts\.(googleapis|gstatic)\.com|cdnjs\.cloudflare\.com|unpkg\.com/.test(u.host)) return e.respondWith(cacheFirst(req, SHELL));
-  if (u.host === 'upload.wikimedia.org') return e.respondWith(cacheFirst(req, IMG, 600));
+  const wm = u.host === 'upload.wikimedia.org' || u.host === 'thumb.wikimedia.org';
+  if (wm && req.destination === '') return; /* téléchargement du pack : géré par la page */
+  if (wm) return e.respondWith(cacheFirst(req, IMG, 600));
   if (/cyberjapandata\.gsi\.go\.jp|tile\.openstreetmap\.org|tiles\.openrailwaymap\.org/.test(u.host)) return e.respondWith(cacheFirst(req, TILE, 1500));
   /* API Commons, Overpass : gérés par la page */
 });

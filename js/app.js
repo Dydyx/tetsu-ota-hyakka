@@ -44,6 +44,7 @@ T.route = () => {
   main.innerHTML = html;
   document.title = (title ? title + ' — ' : '') + '鉄オタ百科';
   T.after.splice(0).forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  if (a === 'reglages') T.offRefresh();
   if (a === 'glossaire') T.renderGloss();
   if (a === 'recherche') { T.renderSearch(); const i = $('#srq'); if (i && matchMedia('(min-width: 961px)').matches) i.focus(); }
   document.body.classList.remove('menu-open');
