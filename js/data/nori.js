@@ -38,7 +38,7 @@ T.data.views = [
 {id:'enoden-sea',n:'七里ヶ浜',k:'しちりがはま',fr:'Plage de Shichirigahama (Enoden)',line:'enoden',lat:35.306,lng:139.505,side:'Gauche vers Kamakura',seg:'腰越 → 稲村ヶ崎',time:'Coucher du soleil (Fuji au loin)',season:'Hiver',
  d:'Le train longe la plage ; par temps clair, le Fuji au-dessus d’Enoshima.',photo:'—',q:'Enoden sea Shichirigahama'},
 {id:'orange-sea',n:'東シナ海 (肥薩おれんじ鉄道)',k:'ひがしシナかい',fr:'Mer de Chine orientale',line:'hisatsu-orange',lat:31.950,lng:130.200,side:'Droite vers Sendai',seg:'阿久根 → 薩摩高城',time:'Coucher du soleil',season:'Toute l’année',
- d:'Le train-restaurant « {おれんじ食堂|おれんじしょくどう|Orange Shokudō} » marque des arrêts aux plus beaux couchers de soleil.',photo:'—',q:'Hisatsu Orange Railway sunset'},
+ d:'Les trains ordinaires longent la côte au ras de l’eau. Le train-restaurant « {おれんじ食堂|おれんじしょくどう|Orange Shokudō} », qui faisait halte aux plus beaux couchers de soleil, est suspendu depuis juillet 2025.',photo:'—',q:'Hisatsu Orange Railway sunset'},
 {id:'kaimon',n:'開聞岳 (指宿枕崎線)',k:'かいもんだけ',fr:'Le Kaimondake',line:'ibusuki',lat:31.190,lng:130.560,side:'Droite vers Makurazaki',seg:'指宿 → 西大山 → 開聞',time:'Matin',season:'Janvier-février (colza)',
  d:'Le « Fuji de Satsuma » posé au bord de la mer.',photo:'—',q:'Kaimondake train'},
 {id:'seto-v',n:'瀬戸大橋',k:'せとおおはし',fr:'Grand pont de Seto',line:'seto-ohashi',lat:34.400,lng:133.810,side:'Les deux côtés (voiture 1 de la Marine Liner, à l’avant)',seg:'児島 → 宇多津',time:'Coucher de soleil',season:'Toute l’année',
