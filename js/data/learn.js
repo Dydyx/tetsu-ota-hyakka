@@ -43,7 +43,7 @@ rosen: {
   {q:'Quelle est la particularité de la gare de 姨捨 ?',a:['Gare en rebroussement avec une vue célèbre','Gare souterraine à 462 marches','Gare la plus au nord','Gare sans aucune route d’accès'],e:'L’une des trois grandes vues ferroviaires (ligne Shinonoi).',l:2},
   {q:'Quelle compagnie exploite la ligne principale Keikyū à écartement standard ?',a:['京浜急行電鉄','京成電鉄','京王電鉄','東急電鉄'],e:'Keikyū, 1 435 mm.',l:2},
   {q:'Le « 西九州新幹線 » est relié à Hakata comment ?',a:['Par une correspondance quai à quai à Takeo-Onsen','Par un tunnel direct','Par le Kyūshū Shinkansen à Kumamoto','Il n’est relié à rien'],e:'Le « Relay Kamome » assure la jonction.',l:3},
-  {q:'Quel est le nom de la gare la plus orientale du Japon ?',a:['東根室','根室','稚内','釧路'],e:'Higashi-Nemuro, ligne Nemuro (Hanasaki).',l:3},
+  {q:'Quelle gare est la plus orientale du Japon depuis mars 2025 ?',a:['根室','東根室','稚内','釧路'],e:'Nemuro (ligne Hanasaki) : Higashi-Nemuro a fermé en mars 2025.',l:3},
  ]},
 unyo: {
  intro:'Le 運用鉄 étudie quel train (quelle rame précise) fait quel service, chaque jour : c’est l’art de prévoir où passera une rame spéciale.',

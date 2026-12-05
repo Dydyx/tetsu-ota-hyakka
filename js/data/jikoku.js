@@ -28,7 +28,7 @@ T.data.jikoku = {
   ['Moins de trains par jour','Certaines lignes rurales n’ont que 3 à 5 trains par jour dans chaque sens (tronçon central du Tadami, nord du Sōya, etc.).'],
   ['Densité record','Tōkaidō Shinkansen : jusqu’à 12 Nozomi/heure ; ligne Yamanote : un train toutes les 2 min en pointe ; Meitetsu-Nagoya : 2 voies pour des dizaines de trains/heure.'],
   ['Plus haute gare JR','{野辺山|のべやま|Nobeyama}, 1 345,67 m (ligne Koumi)'],
-  ['Gares extrêmes JR','Nord : {稚内|わっかない|Wakkanai} ; Sud : {西大山|にしおおやま|Nishi-Ōyama} ; Est : {東根室|ひがしねむろ|Higashi-Nemuro} ; Ouest : {佐世保|させぼ|Sasebo}'],
+  ['Gares extrêmes JR','Nord : {稚内|わっかない|Wakkanai} ; Sud : {西大山|にしおおやま|Nishi-Ōyama} ; Est : {根室|ねむろ|Nemuro} (depuis la fermeture de Higashi-Nemuro en mars 2025) ; Ouest : {佐世保|させぼ|Sasebo}'],
   ['Ponctualité','Retard moyen annuel du Tōkaidō Shinkansen inférieur à une minute, catastrophes naturelles comprises.'],
   ['Train le plus rapide en service','Hayabusa/Komachi à 320 km/h (Tōhoku) ; record d’essai de la L0 à 603 km/h (2015).'],
   ['Horaire « 1 train par jour »','Gares desservies par un seul train par jour dans un sens : un classique du 時刻表鉄 (ex. certains arrêts de lignes rurales).'],
