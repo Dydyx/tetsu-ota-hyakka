@@ -28,8 +28,22 @@ const stHtml = st => `<ruby>${st[0]}<rt>${st[1]}</rt></ruby> <small class="muted
 /* ---------- Composants ---------- */
 const filters = (id, ph, chips) => `<div class="filters"><input class="input grow" data-filter="${id}" placeholder="${ph}">${chips || ''}</div>`;
 const chipRow = (name, list) => `<div class="chips" data-chips="${name}"><button class="chip on" data-v="">Tous</button>${list.map(([v, k, r, fr]) => `<button class="chip" data-v="${v}" title="${esc(fr || '')}">${r ? `<ruby>${k}<rt>${r}</rt></ruby>` : k}${fr ? ` <span class="small">${fr}</span>` : ''}</button>`).join('')}</div>`;
+const regChips = () => chipRow('reg', T.REGIONS);
+const catTitle = g => `<ruby>${D.cats[g][0]}<rt>${D.cats[g][1]}</rt></ruby> ${D.cats[g][2]}`;
+const opTitle = g => `<ruby>${(D.ops[g] || [g, ''])[0]}<rt>${(D.ops[g] || [g, ''])[1]}</rt></ruby> ${(D.ops[g] || [, , ''])[2]}`;
+const byId = a => Object.fromEntries(a.map(x => [x.id, x]));
+const ja = T.cmp.ja, yr = t => t.y || 9999;
+const TRAIN_MODES = {
+  cat: { label: 'Catégorie, puis compagnie', cmp: T.cmp.trainCat, group: t => t.cat, title: catTitle },
+  op: { label: 'Compagnie (JR du nord au sud, grands privés, puis les autres)', cmp: T.cmp.trainOp, group: t => t.op, title: opTitle },
+  new: { label: 'Mise en service : les plus récents', cmp: (a, b) => (b.y || 0) - (a.y || 0) || T.cmp.trainCat(a, b), group: t => T.decade(t.y), title: g => g },
+  old: { label: 'Mise en service : les plus anciens', cmp: (a, b) => yr(a) - yr(b) || T.cmp.trainCat(a, b), group: t => T.decade(t.y), title: g => g },
+  speed: { label: 'Vitesse maximale', cmp: (a, b) => (b.v || 0) - (a.v || 0) || T.cmp.trainCat(a, b) },
+  kana: { label: 'Nom (あいうえお)', cmp: (a, b) => ja(a.n, b.n) },
+};
+const PLACE_MODES = T.sortModes;
 const lineChip = id => { const l = lineOf(id); return l ? `<a class="badge" style="border-color:${l.c}" href="#/rosen/line/${l.id}"><ruby>${l.n}<rt>${l.k}</rt></ruby></a>` : ''; };
-const trainCard = (t, href) => `<a class="card pad-l" href="${href || '#/sharyo/train/' + t.id}" data-f="${esc(T.norm(t.n + ' ' + T.plain(t.nick) + ' ' + t.q + ' ' + D.ops[t.op].join(' ') + ' ' + D.cats[t.cat].join(' ')))}" data-cat="${t.cat}" data-op="${t.op}" data-st="${t.st}" style="--c:${t.st === 'x' ? '#8a8f9c' : 'var(--sec)'}"><span class="stripe"></span>
+const trainCard = (t, href) => `<a class="card pad-l" href="${href || '#/sharyo/train/' + t.id}" data-id="${t.id}" data-f="${esc(T.norm(t.n + ' ' + T.plain(t.nick) + ' ' + t.q + ' ' + D.ops[t.op].join(' ') + ' ' + D.cats[t.cat].join(' ')))}" data-cat="${t.cat}" data-op="${t.op}" data-st="${t.st}" style="--c:${t.st === 'x' ? '#8a8f9c' : 'var(--sec)'}"><span class="stripe"></span>
   <div class="spread"><h3 class="jp" style="margin:0">${T.tname(t.n)}</h3>${T.badgeSt(t.st)}</div>
   ${t.nick ? `<div class="small">${R(t.nick)}</div>` : ''}<div class="meta">${opN(t.op)} · ${D.cats[t.cat][2]}${t.y ? ' · ' + t.y : ''}${t.end ? '–' + t.end : ''}${t.v ? ' · ' + t.v + ' km/h' : ''}</div></a>`;
 const ends = l => l.st.length > 1 ? `${l.st[0][0]} – ${l.st[l.st.length - 1][0]}` : (l.ends || []).join(' – ');
@@ -45,6 +59,7 @@ function bindFilters(root = document) {
       el.hidden = !ok;
     });
     const cnt = $('[data-count]', root); if (cnt) cnt.textContent = $$('[data-f]', root).filter(e => !e.hidden).length;
+    T.refreshGroups(root);
   };
   $$('[data-filter]', root).forEach(i => i.addEventListener('input', apply));
   $$('select[data-sel]', root).forEach(s => s.addEventListener('change', apply));
@@ -70,15 +85,15 @@ V.sharyo = (tab = 'zukan', id) => {
   if (tab === 'nenpyo') return T.frame('sharyo', 'nenpyo', nenpyo());
   if (tab === 'learn') return V.learn('sharyo');
   if (tab === 'quiz') return V.quiz('sharyo');
-  run(() => bindFilters());
+  run(() => { T.bindSort('t', TRAIN_MODES, byId(D.trains)); bindFilters(); });
   const ops = [...new Set(D.trains.map(t => t.op))];
   return T.frame('sharyo', 'zukan', `<p>${R('L’encyclopédie du {車両|しゃりょう|matériel roulant} : Shinkansen, express, trains de banlieue, autorails, locomotives, vapeur et trains touristiques. Chaque fiche comporte des photos libres géolocalisées quand c’est possible, les lignes desservies et les meilleurs endroits pour les voir.')}</p>
   ${filters('t', 'Filtrer : E5, はやぶさ, JR東海, vapeur…')}
   ${chipRow('cat', Object.entries(D.cats).map(([k, v]) => [k, v[0], v[1], v[2]]))}
   ${chipRow('st', Object.entries(D.status).map(([k, v]) => [k, v[0], v[1], v[2]]))}
-  <div class="filters">${opSelect(ops)}</div>
+  <div class="filters">${opSelect(ops)}${T.sortBar('t', TRAIN_MODES)}</div>
   <p class="small muted"><span data-count></span> séries affichées</p>
-  <div class="grid">${D.trains.map(t => trainCard(t)).join('')}</div>
+  <div class="grid" data-grid="t">${D.trains.map(t => trainCard(t)).join('')}</div>
   <p class="note small">Le Japon compte des milliers de séries de matériel roulant depuis 1872. Cette encyclopédie couvre le matériel en service en 2026 de toutes les compagnies (JR, privées, métros, tramways, monorails, funiculaires, fret) et les séries historiques majeures ; les liens « Wikipedia japonais » de chaque fiche mènent aux listes exhaustives (« 日本の鉄道車両一覧 »).</p>`);
 };
 function trainDetail(id) {
@@ -168,9 +183,18 @@ V.rosen = (tab = 'map', id) => {
   if (tab === 'learn') return V.learn('rosen');
   if (tab === 'quiz') return V.quiz('rosen');
   if (tab === 'list') {
-    run(() => bindFilters());
-    return T.frame('rosen', 'list', `${filters('l', 'Filtrer : 東海道, Tadami, gare de 姨捨…')}${chipRow('type', D.ltypes)}<div class="filters">${opSelect([...new Set(D.lines.map(l => l.op))])}</div><p class="small muted"><span data-count></span> lignes</p>
-    <div class="grid">${D.lines.map(l => `<a class="card pad-l" href="#/rosen/line/${l.id}" style="--c:${l.c}" data-type="${l.type}" data-op="${l.op}" data-f="${esc(T.norm(l.n + l.k + l.fr + D.ops[l.op].join(' ') + l.st.map(s => s[0] + s[1] + T.romaji(s[1])).join(' ')))}"><span class="stripe"></span>
+    const TL = D.ltypes.reduce((o, t) => (o[t[0]] = t, o), {});
+    const modes = {
+      type: { label: 'Type, puis du nord au sud', cmp: T.cmp.lineType, group: l => l.type, title: g => `<ruby>${TL[g][1]}<rt>${TL[g][2]}</rt></ruby> ${TL[g][3]}` },
+      region: { label: 'Région, du nord au sud', cmp: T.cmp.region, group: l => l._reg, title: g => T.regionName(g) },
+      op: { label: 'Compagnie', cmp: (a, b) => (T.opRank[a.op] ?? 999) - (T.opRank[b.op] ?? 999) || T.cmp.lineType(a, b), group: l => l.op, title: opTitle },
+      km: { label: 'Longueur', cmp: (a, b) => (b.km || 0) - (a.km || 0) },
+      open: { label: 'Ouverture : les plus anciennes', cmp: (a, b) => (a.open || 9999) - (b.open || 9999) || T.cmp.lineType(a, b), group: l => T.decade(l.open), title: g => g },
+      kana: { label: 'Nom (あいうえお)', cmp: (a, b) => ja(a.k, b.k) },
+    };
+    run(() => { T.bindSort('l', modes, byId(D.lines)); bindFilters(); });
+    return T.frame('rosen', 'list', `${filters('l', 'Filtrer : 東海道, Tadami, gare de 姨捨…')}${chipRow('type', D.ltypes)}${regChips()}<div class="filters">${opSelect([...new Set(D.lines.map(l => l.op))])}${T.sortBar('l', modes)}</div><p class="small muted"><span data-count></span> lignes</p>
+    <div class="grid" data-grid="l">${D.lines.map(l => `<a class="card pad-l" href="#/rosen/line/${l.id}" style="--c:${l.c}" data-id="${l.id}" data-type="${l.type}" data-op="${l.op}" data-reg="${l._regs.join(' ')}" data-f="${esc(T.norm(l.n + l.k + l.fr + D.ops[l.op].join(' ') + l.st.map(s => s[0] + s[1] + T.romaji(s[1])).join(' ')))}"><span class="stripe"></span>
       <h3 class="jp" style="margin:0"><ruby>${l.n}<rt>${l.k}</rt></ruby></h3><div class="small">${l.fr}</div><div class="meta">${opN(l.op)} · ${l.km} km · ${ends(l)}</div>
       ${P.has('rosen-ridden', l.id) ? '<span class="badge ok">乗車済 parcourue</span>' : ''}</a>`).join('')}</div>`);
   }
@@ -273,10 +297,11 @@ V.unyo = (tab = 'list', id) => {
     return T.frame('unyo', 'ressha', `<p>${R('Chaque circulation a un {列車番号|れっしゃばんごう|numéro de train}, affiché dans les horaires et souvent sur le train. Tapez-en un :')}</p>
     <div class="filters"><input class="input grow" id="rbIn" value="1325M"></div><div class="chips">${['1325M', '2044D', '9502M', '8061', '5070', '1M'].map(x => `<button class="chip" data-ex="${x}">${x}</button>`).join('')}</div><div id="rbOut"></div>
     <div class="note small">${R('Règles générales seulement : chaque compagnie et chaque région ont leurs exceptions. Les Shinkansen utilisent des numéros + A (ex. « 1A » = Nozomi 1).')}</div>`); }
-  run(() => bindFilters());
+  const umodes = { cat: TRAIN_MODES.cat, op: TRAIN_MODES.op, kana: TRAIN_MODES.kana };
+  run(() => { T.bindSort('u', umodes, byId(D.trains)); bindFilters(); });
   return T.frame('unyo', 'list', `<p>${R('Partez d’un train pour connaître toutes les lignes où il circule ({運用線区|うんようせんく|lignes d’affectation}), son dépôt et ses services.')}</p>
-  ${filters('u', 'Filtrer : E233, キハ40, Kintetsu…')}${chipRow('cat', Object.entries(D.cats).map(([k, v]) => [k, v[0], v[1], v[2]]))}
-  <div class="grid">${D.trains.filter(t => t.st !== 'x' || t.lines.length).map(t => `<a class="card" href="#/unyo/train/${t.id}" data-cat="${t.cat}" data-f="${esc(T.norm(t.n + ' ' + t.q + ' ' + D.ops[t.op].join(' ') + t.lines.map(x => (lineOf(x) || {}).n).join(' ')))}">
+  ${filters('u', 'Filtrer : E233, キハ40, Kintetsu…')}${chipRow('cat', Object.entries(D.cats).map(([k, v]) => [k, v[0], v[1], v[2]]))}<div class="filters">${T.sortBar('u', umodes)}</div>
+  <div class="grid" data-grid="u">${D.trains.filter(t => t.st !== 'x' || t.lines.length).map(t => `<a class="card" href="#/unyo/train/${t.id}" data-id="${t.id}" data-cat="${t.cat}" data-f="${esc(T.norm(t.n + ' ' + t.q + ' ' + D.ops[t.op].join(' ') + t.lines.map(x => (lineOf(x) || {}).n).join(' ')))}">
     <div class="spread"><h3 class="jp" style="margin:0">${T.tname(t.n)}</h3>${T.badgeSt(t.st)}</div><div class="meta">${opN(t.op)}${t.depot && t.depot !== '—' ? ' · ' + t.depot : ''}</div>
     <div class="row" style="margin-top:6px">${t.lines.map(x => { const l = lineOf(x); return l ? `<span class="badge" style="border-color:${l.c}">${l.n}</span>` : ''; }).join('') || '<span class="small muted">lignes hors encyclopédie</span>'}</div></a>`).join('')}</div>`);
 };
@@ -322,13 +347,13 @@ V.tori = (tab = 'spots', id) => {
     <h3 id="phTitle"></h3><div id="phBox"></div>`);
   }
   run(async () => {
-    bindFilters();
+    T.bindSort('s', PLACE_MODES, byId(D.spots)); bindFilters();
     const el = $('#spotMap'); try { const { L, map } = await T.makeMap(el, { center: [37, 138], zoom: 5 });
       D.spots.forEach(s => L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b><ruby>${s.n}<rt>${s.k}</rt></ruby></b><br>${s.fr}<br><a href="#/tori/spot/${s.id}">Fiche du spot →</a>`)); } catch (e) { el.innerHTML = esc(e.message); }
   });
   return T.frame('tori', 'spots', `<p>${R('Les {撮影地|さつえいち|spots photo} classiques, avec leur orientation, la meilleure lumière et la saison idéale.')}</p>
-  <div id="spotMap" class="map sm" style="height:380px;margin-bottom:14px"></div>${filters('s', 'Filtrer : Fuji, SL, neige…')}
-  <div class="grid">${D.spots.map(s => { const l = lineOf(s.line); return `<a class="card pad-l" href="#/tori/spot/${s.id}" style="--c:${l ? l.c : 'var(--sec)'}" data-f="${esc(T.norm(s.n + s.k + s.fr + s.best + (l ? l.n + l.fr : '') + s.trains.map(x => (trainOf(x) || {}).n).join(' ')))}"><span class="stripe"></span><h3 class="jp" style="margin:0"><ruby>${s.n}<rt>${s.k}</rt></ruby></h3><div class="small">${s.fr}</div><div class="meta">${l ? l.n : ''} · ☀ ${esc(s.best)}</div>${P.has('tori-visited', s.id) ? '<span class="badge ok">訪問済</span>' : ''}</a>`; }).join('')}</div>`);
+  <div id="spotMap" class="map sm" style="height:380px;margin-bottom:14px"></div>${filters('s', 'Filtrer : Fuji, SL, neige…', T.sortBar('s', PLACE_MODES))}${regChips()}
+  <div class="grid" data-grid="s">${D.spots.map(s => { const l = lineOf(s.line); return `<a class="card pad-l" href="#/tori/spot/${s.id}" style="--c:${l ? l.c : 'var(--sec)'}" data-id="${s.id}" data-reg="${s._reg}" data-f="${esc(T.norm(s.n + s.k + s.fr + s.best + (l ? l.n + l.fr : '') + s.trains.map(x => (trainOf(x) || {}).n).join(' ')))}"><span class="stripe"></span><h3 class="jp" style="margin:0"><ruby>${s.n}<rt>${s.k}</rt></ruby></h3><div class="small">${s.fr}</div><div class="meta">${l ? l.n : ''} · ☀ ${esc(s.best)}</div><div class="dist small"></div>${P.has('tori-visited', s.id) ? '<span class="badge ok">訪問済</span>' : ''}</a>`; }).join('')}</div>`);
 };
 function spotDetail(id) {
   const s = D.spots.find(x => x.id === id); if (!s) return '<p>Spot introuvable.</p>';
@@ -378,10 +403,10 @@ V.nori = (tab = 'views', id) => {
     <div class="lvbar" style="margin:12px 0"><i style="width:${dk / tot * 100}%"></i></div>
     ${filters('k', 'Filtrer…')}<div class="grid sm">${D.lines.map(l => `<div class="card pad-l" style="--c:${l.c}" data-f="${esc(T.norm(l.n + l.k + l.fr))}"><span class="stripe"></span><div class="jp"><a href="#/rosen/line/${l.id}"><ruby>${l.n}<rt>${l.k}</rt></ruby></a></div><div class="small muted">${l.km} km</div>${T.collectBtn('rosen-ridden', l.id, 'nori', '乗車済', 10)}</div>`).join('')}</div>`);
   }
-  run(async () => { bindFilters(); const el = $('#viewMap'); try { const { L, map } = await T.makeMap(el, { center: [37, 138], zoom: 5 }); D.views.forEach(v => L.marker([v.lat, v.lng]).addTo(map).bindPopup(`<b>${v.n}</b><br>${v.fr}<br><a href="#/nori/view/${v.id}">Voir →</a>`)); } catch (e) { el.innerHTML = esc(e.message); } });
+  run(async () => { T.bindSort('v', PLACE_MODES, byId(D.views)); bindFilters(); const el = $('#viewMap'); try { const { L, map } = await T.makeMap(el, { center: [37, 138], zoom: 5 }); D.views.forEach(v => L.marker([v.lat, v.lng]).addTo(map).bindPopup(`<b>${v.n}</b><br>${v.fr}<br><a href="#/nori/view/${v.id}">Voir →</a>`)); } catch (e) { el.innerHTML = esc(e.message); } });
   return T.frame('nori', 'views', `<p>${R('Les plus beaux {車窓|しゃそう|paysages vus de la fenêtre du train} : de quel côté s’asseoir, à quel moment, en quelle saison, et comment les photographier depuis l’intérieur.')}</p>
-  <div id="viewMap" class="map sm" style="height:360px;margin-bottom:14px"></div>${filters('v', 'Filtrer : mer, Fuji, neige…')}
-  <div class="grid">${D.views.map(v => { const l = lineOf(v.line); return `<a class="card pad-l" href="#/nori/view/${v.id}" style="--c:${l ? l.c : 'var(--sec)'}" data-f="${esc(T.norm(v.n + v.k + v.fr + v.d + (l ? l.n : '')))}"><span class="stripe"></span><h3 class="jp" style="margin:0">${v.n}</h3><div class="small">${v.fr}</div><div class="meta">🪑 ${esc(v.side)}<br>🕒 ${esc(v.time)} · ${esc(v.season)}</div></a>`; }).join('')}</div>`);
+  <div id="viewMap" class="map sm" style="height:360px;margin-bottom:14px"></div>${filters('v', 'Filtrer : mer, Fuji, neige…', T.sortBar('v', PLACE_MODES))}${regChips()}
+  <div class="grid" data-grid="v">${D.views.map(v => { const l = lineOf(v.line); return `<a class="card pad-l" href="#/nori/view/${v.id}" style="--c:${l ? l.c : 'var(--sec)'}" data-id="${v.id}" data-reg="${v._reg}" data-f="${esc(T.norm(v.n + v.k + v.fr + v.d + (l ? l.n : '')))}"><span class="stripe"></span><h3 class="jp" style="margin:0">${v.n}</h3><div class="small">${v.fr}</div><div class="meta">🪑 ${esc(v.side)}<br>🕒 ${esc(v.time)} · ${esc(v.season)}</div><div class="dist small"></div></a>`; }).join('')}</div>`);
 };
 function viewDetail(id) {
   const v = D.views.find(x => x.id === id); if (!v) return '<p>Paysage introuvable.</p>'; const l = lineOf(v.line);
@@ -486,11 +511,12 @@ V.haisen = (tab = 'list', id) => {
   if (tab === 'iko') return T.frame('haisen', 'iko', `<div class="panel" style="max-width:860px">${R(D.iko)}</div>`);
   if (tab === 'learn') return V.learn('haisen');
   if (tab === 'quiz') return V.quiz('haisen');
-  run(async () => { bindFilters(); const el = $('#hsMap'); try { const { L, map } = await T.makeMap(el, { center: [37.5, 138], zoom: 5 }); D.haisen.forEach(h => L.circleMarker([h.lat, h.lng], { radius: 7, color: '#8a5a2b', fillColor: '#e7c9a1', fillOpacity: 1, weight: 3 }).addTo(map).bindPopup(`<b><ruby>${h.n}<rt>${h.k}</rt></ruby></b><br>${h.fr} (${h.closed})<br><a href="#/haisen/item/${h.id}">Voir →</a>`)); } catch (e) { el.innerHTML = esc(e.message); } });
+  const hmodes = { region: PLACE_MODES.region, closed: { label: 'Fermeture : les plus récentes', cmp: (a, b) => b.closed - a.closed, group: h => T.decade(h.closed), title: g => g }, near: PLACE_MODES.near, kana: PLACE_MODES.kana };
+  run(async () => { T.bindSort('h', hmodes, byId(D.haisen)); bindFilters(); const el = $('#hsMap'); try { const { L, map } = await T.makeMap(el, { center: [37.5, 138], zoom: 5 }); D.haisen.forEach(h => L.circleMarker([h.lat, h.lng], { radius: 7, color: '#8a5a2b', fillColor: '#e7c9a1', fillOpacity: 1, weight: 3 }).addTo(map).bindPopup(`<b><ruby>${h.n}<rt>${h.k}</rt></ruby></b><br>${h.fr} (${h.closed})<br><a href="#/haisen/item/${h.id}">Voir →</a>`)); } catch (e) { el.innerHTML = esc(e.message); } });
   return T.frame('haisen', 'list', `<p>${R('{廃線|はいせん|lignes abandonnées}, {廃駅|はいえき|gares fermées}, ponts et tunnels oubliés, musées de lignes disparues. Le Japon ferme encore des lignes rurales chaque année.')}</p>
-  <div id="hsMap" class="map sm" style="height:380px;margin-bottom:14px"></div>${filters('h', 'Filtrer : Hokkaidō, pont, 1987…')}
+  <div id="hsMap" class="map sm" style="height:380px;margin-bottom:14px"></div>${filters('h', 'Filtrer : Hokkaidō, pont, 1987…', T.sortBar('h', hmodes))}
   ${chipRow('type', [['line', '廃線', 'はいせん', 'lignes'], ['station', '廃駅', 'はいえき', 'gares'], ['bridge', '橋梁', 'きょうりょう', 'ponts'], ['tunnel', '隧道', 'ずいどう', 'tunnels'], ['museum', '保存', 'ほぞん', 'musées']])}
-  <div class="grid">${D.haisen.sort((a, b) => b.closed - a.closed).map(h => `<a class="card pad-l" href="#/haisen/item/${h.id}" data-type="${h.type}" data-f="${esc(T.norm(h.n + h.k + h.fr + h.pref + h.closed + h.d))}" style="--c:#8a5a2b"><span class="stripe"></span><h3 class="jp" style="margin:0">${h.n}</h3><div class="small">${h.fr}</div><div class="meta">${h.pref} · fermé en ${h.closed}</div>${P.has('haisen-visited', h.id) ? '<span class="badge ok">訪問済</span>' : ''}</a>`).join('')}</div>`);
+  ${regChips()}<div class="grid" data-grid="h">${D.haisen.map(h => `<a class="card pad-l" href="#/haisen/item/${h.id}" data-id="${h.id}" data-reg="${h._reg}" data-type="${h.type}" data-f="${esc(T.norm(h.n + h.k + h.fr + h.pref + h.closed + h.d))}" style="--c:#8a5a2b"><span class="stripe"></span><h3 class="jp" style="margin:0">${h.n}</h3><div class="small">${h.fr}</div><div class="meta">${h.pref} · fermé en ${h.closed}</div><div class="dist small"></div>${P.has('haisen-visited', h.id) ? '<span class="badge ok">訪問済</span>' : ''}</a>`).join('')}</div>`);
 };
 
 /* ============================== 駅弁鉄 ============================== */
@@ -505,12 +531,11 @@ V.ekiben = (tab = 'list', id) => {
   if (tab === 'bunka') return T.frame('ekiben', 'bunka', `<div class="grid lg">${D.ekibenCulture.map(a => `<div class="panel"><h3 style="margin-top:0">${R(a.t)}</h3>${R(a.b)}</div>`).join('')}</div>`);
   if (tab === 'learn') return V.learn('ekiben');
   if (tab === 'quiz') return V.quiz('ekiben');
-  run(async () => { bindFilters(); const el = $('#ebMap'); try { const { L, map } = await T.makeMap(el, { center: [37.5, 138], zoom: 5, orm: false }); D.ekiben.forEach(b => L.circleMarker([b.lat, b.lng], { radius: 7, color: '#c2410c', fillColor: '#fed7aa', fillOpacity: 1, weight: 3 }).addTo(map).bindPopup(`<b><ruby>${b.n}<rt>${b.k}</rt></ruby></b><br>${b.st}駅 · ${T.yen(b.price)}<br><a href="#/ekiben/item/${b.id}">Voir →</a>`)); } catch (e) { el.innerHTML = esc(e.message); } });
-  const regions = [['北海道', '北海道', 'ほっかいどう', 'Hokkaidō'], ['東北', '東北', 'とうほく', 'Tōhoku'], ['関東', '関東', 'かんとう', 'Kantō'], ['中部', '中部', 'ちゅうぶ', 'Chūbu'], ['近畿', '近畿', 'きんき', 'Kansai'], ['中国', '中国', 'ちゅうごく', 'Chūgoku'], ['九州', '九州', 'きゅうしゅう', 'Kyūshū']];
-  const reg = p => /北海道/.test(p) ? '北海道' : /青森|岩手|宮城|秋田|山形|福島/.test(p) ? '東北' : /東京|神奈川|千葉|埼玉|群馬|栃木|茨城/.test(p) ? '関東' : /新潟|富山|石川|福井|長野|山梨|静岡|愛知|岐阜/.test(p) ? '中部' : /大阪|京都|兵庫|奈良|和歌山|三重|滋賀/.test(p) ? '近畿' : /広島|岡山|鳥取|島根|山口/.test(p) ? '中国' : '九州';
+  const emodes = { region: PLACE_MODES.region, near: PLACE_MODES.near, price: { label: 'Prix croissant', cmp: (a, b) => a.price - b.price }, kana: PLACE_MODES.kana };
+  run(async () => { T.bindSort('e', emodes, byId(D.ekiben)); bindFilters(); const el = $('#ebMap'); try { const { L, map } = await T.makeMap(el, { center: [37.5, 138], zoom: 5, orm: false }); D.ekiben.forEach(b => L.circleMarker([b.lat, b.lng], { radius: 7, color: '#c2410c', fillColor: '#fed7aa', fillOpacity: 1, weight: 3 }).addTo(map).bindPopup(`<b><ruby>${b.n}<rt>${b.k}</rt></ruby></b><br>${b.st}駅 · ${T.yen(b.price)}<br><a href="#/ekiben/item/${b.id}">Voir →</a>`)); } catch (e) { el.innerHTML = esc(e.message); } });
   return T.frame('ekiben', 'list', `<p>${R('Les {駅弁|えきべん|bentō de gare} incontournables, gare par gare. Prix indicatifs : ils augmentent régulièrement.')}</p>
-  <div id="ebMap" class="map sm" style="height:360px;margin-bottom:14px"></div>${filters('e', 'Filtrer : crabe, 仙台, bœuf…')}${chipRow('reg', regions)}
-  <div class="grid">${D.ekiben.map(b => `<a class="card pad-l" href="#/ekiben/item/${b.id}" data-reg="${reg(b.pref)}" data-f="${esc(T.norm(b.n + b.k + b.fr + b.st + b.stk + T.romaji(b.stk) + b.maker + b.pref + b.d))}" style="--c:#c2410c"><span class="stripe"></span><h3 class="jp" style="margin:0"><ruby>${b.n}<rt>${b.k}</rt></ruby></h3><div class="small">${b.fr}</div><div class="meta"><span class="jp">${b.st}駅</span> (${T.romaji(b.stk)}) · ${T.yen(b.price)}</div>${P.has('ekiben-eaten', b.id) ? '<span class="badge ok">食べた</span>' : ''}</a>`).join('')}</div>
+  <div id="ebMap" class="map sm" style="height:360px;margin-bottom:14px"></div>${filters('e', 'Filtrer : crabe, 仙台, bœuf…', T.sortBar('e', emodes))}${regChips()}
+  <div class="grid" data-grid="e">${D.ekiben.map(b => `<a class="card pad-l" href="#/ekiben/item/${b.id}" data-id="${b.id}" data-reg="${b._reg}" data-f="${esc(T.norm(b.n + b.k + b.fr + b.st + b.stk + T.romaji(b.stk) + b.maker + b.pref + b.d))}" style="--c:#c2410c"><span class="stripe"></span><h3 class="jp" style="margin:0"><ruby>${b.n}<rt>${b.k}</rt></ruby></h3><div class="small">${b.fr}</div><div class="meta"><span class="jp">${b.st}駅</span> (${T.romaji(b.stk)}) · ${T.yen(b.price)}</div><div class="dist small"></div>${P.has('ekiben-eaten', b.id) ? '<span class="badge ok">食べた</span>' : ''}</a>`).join('')}</div>
   <p class="note small">Plus de 2 000 ekiben existent au Japon, et beaucoup sont saisonniers ou éphémères. Ce catalogue rassemble les grands classiques ; pour l’offre du jour, voyez les kiosques de gare et le site de l’ekibenya Matsuri.</p>`);
 };
 })();

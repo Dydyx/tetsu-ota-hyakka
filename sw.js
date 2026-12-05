@@ -1,5 +1,5 @@
 /* Service worker — 鉄オタ百科 */
-const VERSION = 'v22';
+const VERSION = 'v23';
 const SHELL = 'tetsu-shell-' + VERSION;
 const IMG = 'tetsu-img';
 const TILE = 'tetsu-tile';
@@ -9,7 +9,7 @@ const FILES = [
   'js/data/z-jrh.js', 'js/data/z-jre.js', 'js/data/z-jrc.js', 'js/data/z-jrw.js', 'js/data/z-jrs.js', 'js/data/z-jrk.js', 'js/data/z-major.js', 'js/data/z-major2.js', 'js/data/z-metro.js', 'js/data/z-urban.js', 'js/data/z-local-e.js', 'js/data/z-local-w.js', 'js/data/z-tram.js', 'js/data/z-mono.js', 'js/data/z-cable.js', 'js/data/z-fret.js', 'js/data/z-yogo.js', 'js/data/z-ikaros1.js', 'js/data/z-ikaros2.js', 'js/data/z-ikaros3.js', 'js/data/z-ikaros4.js', 'js/data/stations.js',
   'js/data/photo.js', 'js/data/nori.js',
   'js/data/sounds.js', 'js/data/jikoku.js', 'js/data/haisen.js', 'js/data/ekiben.js', 'js/data/media.js', 'js/data/learn.js',
-  'js/quiz.js', 'js/views.js', 'js/views2.js', 'js/app.js',
+  'js/order.js', 'js/quiz.js', 'js/views.js', 'js/views2.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
