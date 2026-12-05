@@ -78,6 +78,7 @@ T.add({ patch: {
   'hisatsu-orange': { dAdd: 'Ancienne ligne JR Kagoshima, séparée en 2004 ; électrifiée mais exploitée en autorails. Rapides supprimés en mars 2021, nouvelles réductions en février et août 2025 ; le train-restaurant « Orange Shokudō » s’est arrêté.' },
   'kgc-tram': { dAdd: 'Tramway le plus méridional du Japon, ouvert le 1er décembre 1912 ; 2 services ; toutes les 7 min chaque jour depuis 2022.' },
   'okm-yuirail': { dAdd: 'Seul rail d’Okinawa depuis la destruction du chemin de fer départemental pendant la guerre ; ouvert le 10 août 2003, prolongé à Tedako-Uranishi (Urasoe) le 1er octobre 2019. Trains de 3 voitures depuis le 10 août 2023.' },
+  'ngr-etsumi': { dAdd: 'Ex-ligne JNR Etsumi-Nan : elle devait rejoindre la ligne Etsumi-Hoku vers Fukui, mais la jonction ne s’est jamais faite. Reprise par le 3e secteur Nagaragawa en 1986, avec de nouvelles gares ; dessert Seki, Mino et Gujō-Hachiman. Train touristique « Nagara » depuis 2018 et colis Yamato transportés à bord des trains de voyageurs ; l’avenir de la section terminale est en question, et deux autorails Nagara 300 ont été retirés.' },
 }});
 T.add({ ops: {
   RWSAP: ['札幌振興公社', 'さっぽろしんこうこうしゃ', 'Sapporo Shinkō Kōsha'],
