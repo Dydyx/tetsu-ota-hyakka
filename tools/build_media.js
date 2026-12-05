@@ -52,7 +52,7 @@ export async function build({ onProgress = console.log, save, incremental = fals
 /* Contrôle qualité : hors-sujet retirés, textes restés en anglais/japonais traduits (avec nouvel essai) */
 const EN = /\b(the|of|and|at|on|in|with|from|for|is|near|between|bound)\b/gi, FR = /\b(le|la|les|de|du|des|à|au|en|et|sur|dans|vers|entre|un|une)\b/gi;
 const looksEn = s => { const e = (String(s).match(EN) || []).length, f = (String(s).match(FR) || []).length; return e >= 1 && e > f; };
-const OFF = /Portable Antiquities|British Museum|\bhoard\b|\bcoins?\b|Rhipidura|Swedish|Scotrail|New Zealand|JärDa|Fletcher Mathers/i;
+const OFF = /Portable Antiquities|British Museum|\bhoard\b|\bcoins\b|Rhipidura|Swedish|Scotrail|New Zealand|JärDa|Fletcher Mathers/i;
 const JAPAN = /[぀-鿿]|Japan|\bJP\b|\bJR\b|JNR|Tokyo|Osaka|Kyoto|Nagoya|Shinkansen|series|Metro|Subway|Tobu|Keio|Odakyu|\bOER\b|Kintetsu|Hankyu|Hanshin|Keikyu|Keisei|Seibu|Meitetsu|Nankai|Tennoji|Kita-Osaka/i;
 export async function fix(out, onProgress = console.log) {
   const T = window.T, sleep = ms => new Promise(r => setTimeout(r, ms));
