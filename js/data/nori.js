@@ -51,6 +51,10 @@ T.data.views = [
  d:'La ligne longe la baie de Nanao. Les cerisiers du quai de {能登鹿島|のとかしま|Noto-Kashima} surplombent la mer. Coupée par le séisme du 1er janvier 2024, la ligne a rouvert entièrement le 6 avril 2024.',photo:'Le train touristique « のと里山里海号 » marque des arrêts sur les plus beaux passages.',q:'Notokashima Station'},
 {id:'hisui-sea',n:'日本海 (日本海ひすいライン)',k:'にほんかい',fr:'La mer du Japon (Hisui Line)',line:'etr-hisui',lat:37.155,lng:138.163,side:'Droite vers Itoigawa',seg:'直江津 → 谷浜 → 有間川 → 名立',time:'Fin d’après-midi',season:'Toute l’année ; hiver pour la mer agitée',
  d:'Entre Naoetsu et Itoigawa, l’ancienne ligne Hokuriku est coincée entre la mer du Japon et les montagnes ; près de Tanihama et Arimagawa, la voie touche presque la plage. Plus à l’ouest, au célèbre passage d’{親不知|おやしらず|Oyashirazu}, elle file surtout en tunnel.',photo:'Côté mer, prévoir un pare-soleil en caoutchouc contre les reflets.',q:'Nihonkai Hisui Line sea'},
+{id:'mutsu-bay',n:'陸奥湾 (大湊線)',k:'むつわん',fr:'La baie de Mutsu',line:'jre-ominato',lat:40.970,lng:141.220,side:'Gauche vers Ōminato',seg:'有戸 → 吹越',time:'Après-midi',season:'Toute l’année',
+ d:'Entre Arito et Fukkoshi, la ligne suit le rivage de la baie de {陸奥湾|むつわん|Mutsu} ; la voie passe tout près de l’eau.',photo:'Fenêtres côté gauche en montant vers Ōminato.',q:'Ominato Line'},
+{id:'omura-bay',n:'大村湾 (西九州新幹線)',k:'おおむらわん',fr:'La baie d’Ōmura',line:'nishikyushu-sk',lat:32.920,lng:129.955,side:'Droite vers Nagasaki',seg:'嬉野温泉 → 新大村 → 諫早',time:'Fin d’après-midi',season:'Toute l’année',
+ d:'Le Shinkansen de Kyūshū Ouest roule surtout en tunnel, mais autour de Shin-Ōmura il offre des vues sur la baie d’{大村湾|おおむらわん|Ōmura}.',photo:'Vues brèves entre deux tunnels : rester prêt.',q:'Omura Bay'},
 ];
 
 T.data.kippu = [
