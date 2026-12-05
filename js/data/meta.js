@@ -100,7 +100,7 @@ T.data.cats = {
 };
 /* Types de lignes */
 T.data.ltypes = [['sk', '新幹線', 'しんかんせん', 'Shinkansen'], ['jr', 'JR在来線', 'ジェイアールざいらいせん', 'Lignes classiques JR'], ['pv', '私鉄', 'してつ', 'Compagnies privées'], ['3s', '第三セクター', 'だいさんセクター', '3e secteur'], ['mt', '地下鉄', 'ちかてつ', 'Métro'],
-  ['tram', '路面電車', 'ろめんでんしゃ', 'Tramways'], ['mono', 'モノレール・新交通', 'モノレール・しんこうつう', 'Monorails & AGT'], ['cable', 'ケーブルカー', 'ケーブルカー', 'Funiculaires'], ['fret', '貨物線', 'かもつせん', 'Lignes de fret']];
+  ['tram', '路面電車', 'ろめんでんしゃ', 'Tramways'], ['mono', 'モノレール・新交通', 'モノレール・しんこうつう', 'Monorails & AGT'], ['cable', 'ケーブルカー', 'ケーブルカー', 'Funiculaires'], ['rope', 'ロープウェイ', 'ロープウェイ', 'Téléphériques'], ['fret', '貨物線', 'かもつせん', 'Lignes de fret']];
 /* Fiches compagnies (date de création, réseau, etc.) : T.data.co[code] = { est, km, gauge, elec, d, kind } */
 T.data.co = {};
 /* Termes du glossaire hors fiches : chaînes {kanji|kana|traduction} */
@@ -110,7 +110,7 @@ T.data.yogo = [];
    trains : [id, nom, compagnie, catégorie, année, retrait, vitesse, composition, statut, 'lignes séparées par des espaces', description, options]
    options : q (recherche photo), depot, nick, tip (trains) ; ride, services, c, loop, vmax, ends, wd, cut, st + full (liste complète saisie à la main, gares Wikidata) (lignes) */
 (() => {
-  const ELEC = { no: 'non électrifiée', dc15: '1 500 V DC', dc6: '600 V DC', dc75: '750 V DC', dc3: '3 000 V DC', ac20: '20 kV AC', ac25: '25 kV AC', 'dc15/ac20': '1 500 V DC / 20 kV AC', ac600: '600 V triphasé', cable: 'câble (treuil électrique)' };
+  const ELEC = { no: 'non électrifiée', dc15: '1 500 V DC', dc6: '600 V DC', dc75: '750 V DC', dc3: '3 000 V DC', ac20: '20 kV AC', ac25: '25 kV AC', 'dc15/ac20': '1 500 V DC / 20 kV AC', ac600: '600 V triphasé', cable: 'câble (treuil électrique)', rope: 'câble aérien' };
   const PAL = ['#0a8f4a', '#e8581c', '#0b6fc2', '#d3262f', '#d99a00', '#7a3fb0', '#008b8b', '#8a5a2b', '#c2410c', '#2e7d32', '#b5179e', '#1d4ed8', '#9a3412', '#0f766e', '#be123c', '#4d7c0f'];
   const col = op => { let h = 0; for (const c of op) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
   T.add = ({ ops = {}, co = {}, lines = [], trains = [], yogo = [], patch = {} }) => {

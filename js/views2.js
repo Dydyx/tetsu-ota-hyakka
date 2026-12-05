@@ -233,8 +233,8 @@ function lineDetail(id) {
 }
 
 /* ---------- Compagnies ---------- */
-const KINDS = [['jr', 'JRグループ', 'ジェイアールグループ', 'Groupe JR'], ['major', '大手私鉄', 'おおてしてつ', 'Grands privés'], ['metro', '地下鉄', 'ちかてつ', 'Métros'], ['urban', '都市鉄道', 'としてつどう', 'Lignes urbaines'], ['local', '地方鉄道', 'ちほうてつどう', 'Lignes régionales'], ['tram', '路面電車', 'ろめんでんしゃ', 'Tramways'], ['mono', 'モノレール・新交通', 'モノレール・しんこうつう', 'Monorails & AGT'], ['cable', 'ケーブルカー', 'ケーブルカー', 'Funiculaires'], ['fret', '貨物', 'かもつ', 'Fret']];
-const coKind = op => (D.co[op] || {}).kind || (/^JR/.test(op) ? 'jr' : 'local');
+const KINDS = [['jr', 'JRグループ', 'ジェイアールグループ', 'Groupe JR'], ['major', '大手私鉄', 'おおてしてつ', 'Grands privés'], ['metro', '地下鉄', 'ちかてつ', 'Métros'], ['urban', '都市鉄道', 'としてつどう', 'Lignes urbaines'], ['local', '地方鉄道', 'ちほうてつどう', 'Lignes régionales'], ['tram', '路面電車', 'ろめんでんしゃ', 'Tramways'], ['mono', 'モノレール・新交通', 'モノレール・しんこうつう', 'Monorails & AGT'], ['cable', 'ケーブルカー', 'ケーブルカー', 'Funiculaires'], ['rope', 'ロープウェイ', 'ロープウェイ', 'Téléphériques'], ['fret', '貨物', 'かもつ', 'Fret']];
+const coKind = op => (D.co[op] || {}).kind || (/^JR/.test(op) ? 'jr' : D.lines.some(l => l.op === op) && D.lines.every(l => l.op !== op || l.type === 'rope') ? 'rope' : 'local');
 function coList() {
   run(() => bindFilters());
   const codes = [...new Set([...D.lines.map(l => l.op), ...D.trains.map(t => t.op), ...Object.keys(D.co)])].filter(o => D.ops[o] && o !== 'JNR' && o !== 'PRIV');
