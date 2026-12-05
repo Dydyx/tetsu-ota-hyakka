@@ -45,6 +45,12 @@ T.data.views = [
  d:'Dix minutes au-dessus de la mer intérieure, entre les îles, sous l’autoroute.',photo:'Les poutres du pont défilent : 1/2000 s.',q:'Seto Ohashi bridge from train'},
 {id:'ginza-ghost',n:'旧万世橋駅 (銀座線)',k:'きゅうまんせいばしえき',fr:'Station fantôme de Manseibashi',line:'ginza',lat:35.698,lng:139.770,side:'Gauche vers Asakusa',seg:'神田 → 末広町',time:'—',season:'—',
  d:'Un regard attentif dans le tunnel révèle les restes de quais d’une station temporaire fermée en 1931.',photo:'—',q:'Manseibashi station ghost'},
+{id:'shinjiko-v',n:'宍道湖 (一畑電車)',k:'しんじこ',fr:'Le lac Shinji',line:'icb-kitamatsue',lat:35.470,lng:132.960,side:'Droite vers Matsue',seg:'一畑口 → 秋鹿町 → 松江しんじ湖温泉',time:'Coucher du soleil',season:'Toute l’année',
+ d:'Après Ichibataguchi, la ligne Kita-Matsue longe la rive nord du lac Shinji, célèbre pour ses couchers de soleil ; les automotrices 7000系 et 8000系 ont de larges baies.',photo:'Objectif contre la vitre ; viser les passages où la voie touche la rive.',q:'Ichibata Railway Lake Shinji'},
+{id:'nanao-bay',n:'七尾湾 (のと鉄道)',k:'ななおわん',fr:'La baie de Nanao',line:'not-nanao',lat:37.165,lng:136.890,side:'Droite vers Anamizu',seg:'西岸 → 能登鹿島 → 穴水',time:'Matin',season:'Début avril (cerisiers de Noto-Kashima)',
+ d:'La ligne longe la baie de Nanao. Les cerisiers du quai de {能登鹿島|のとかしま|Noto-Kashima} surplombent la mer. Coupée par le séisme du 1er janvier 2024, la ligne a rouvert entièrement le 6 avril 2024.',photo:'Le train touristique « のと里山里海号 » marque des arrêts sur les plus beaux passages.',q:'Notokashima Station'},
+{id:'hisui-sea',n:'日本海 (日本海ひすいライン)',k:'にほんかい',fr:'La mer du Japon (Hisui Line)',line:'etr-hisui',lat:37.155,lng:138.163,side:'Droite vers Itoigawa',seg:'直江津 → 谷浜 → 有間川 → 名立',time:'Fin d’après-midi',season:'Toute l’année ; hiver pour la mer agitée',
+ d:'Entre Naoetsu et Itoigawa, l’ancienne ligne Hokuriku est coincée entre la mer du Japon et les montagnes ; près de Tanihama et Arimagawa, la voie touche presque la plage. Plus à l’ouest, au célèbre passage d’{親不知|おやしらず|Oyashirazu}, elle file surtout en tunnel.',photo:'Côté mer, prévoir un pare-soleil en caoutchouc contre les reflets.',q:'Nihonkai Hisui Line sea'},
 ];
 
 T.data.kippu = [
